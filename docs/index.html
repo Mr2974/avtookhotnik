@@ -1,0 +1,1695 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Машины ниже рынка: Чехия (Sauto.cz, Bazoš.cz), Германия (AutoScout24) и аукционы">
+<meta name="theme-color" content="#1b2a78">
+<title>Автоохотник</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* A hunting board: three sections (Czechia, Germany, auctions), each a grid of photo cards.
+   A card is a price tag on a lot: the price against its market, the profit after resale.
+   Clicking a card opens the full dossier in a dialog. */
+:root {
+  --bg: #f2f4f9;
+  --surface: #ffffff;
+  --surface-2: #eef1f7;
+  --surface-3: #e3e8f2;
+  --fg: #121624;
+  --muted: #5b6378;
+  --line: #dce2ec;
+  --accent: #2443c4;
+  --accent-2: #6a3df0;
+  --accent-soft: #e6eaff;
+  --good: #11804a;
+  --good-soft: #dcf5e7;
+  --warn: #9a6200;
+  --warn-soft: #fcefd3;
+  --bad: #b3261e;
+  --bad-soft: #fbe2df;
+  --plate: #ffffff;
+  --plate-ink: #111111;
+  --plate-eu: #1d3fae;
+  --hero-1: #16215f;
+  --hero-2: #2c39b8;
+  --hero-3: #6a3df0;
+  --hero-fg: #ffffff;
+  --shadow: 0 1px 2px rgba(18, 22, 36, .06), 0 6px 20px rgba(18, 22, 36, .06);
+  --shadow-lg: 0 10px 40px rgba(18, 22, 36, .18);
+  --r: 16px;
+  --f-display: "Unbounded", "Golos Text", system-ui, sans-serif;
+  --f-body: "Golos Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-data: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0f17; --surface: #151a25; --surface-2: #1c2230; --surface-3: #252c3d; --fg: #e8ebf2; --muted: #9aa3b6;
+    --line: #2a3142; --accent: #8fa4ff; --accent-2: #b39bff; --accent-soft: #222b4f; --good: #5fd391; --good-soft: #15301f;
+    --warn: #f2b65a; --warn-soft: #33270f; --bad: #ff8a80; --bad-soft: #3a1b19;
+    --plate: #e9ebef; --plate-ink: #111111; --plate-eu: #2747b8;
+    --hero-1: #0f1640; --hero-2: #1d2780; --hero-3: #4a2aa8;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5); --shadow-lg: 0 10px 40px rgba(0, 0, 0, .6); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0f17; --surface: #151a25; --surface-2: #1c2230; --surface-3: #252c3d; --fg: #e8ebf2; --muted: #9aa3b6;
+  --line: #2a3142; --accent: #8fa4ff; --accent-2: #b39bff; --accent-soft: #222b4f; --good: #5fd391; --good-soft: #15301f;
+  --warn: #f2b65a; --warn-soft: #33270f; --bad: #ff8a80; --bad-soft: #3a1b19;
+  --plate: #e9ebef; --plate-ink: #111111; --plate-eu: #2747b8;
+  --hero-1: #0f1640; --hero-2: #1d2780; --hero-3: #4a2aa8;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5); --shadow-lg: 0 10px 40px rgba(0, 0, 0, .6); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+.pad { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1240px; margin: 0 auto; }
+.num { font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+button { font-family: inherit; }
+button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible, .chk:focus-within, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- hero */
+.hero { background: radial-gradient(1200px 400px at 85% -20%, var(--hero-3), transparent 60%), linear-gradient(120deg, var(--hero-1), var(--hero-2)); color: var(--hero-fg); padding-top: calc(18px + env(safe-area-inset-top, 0px)); padding-bottom: 54px; position: relative; overflow: hidden; }
+.hero::after { content: ""; position: absolute; inset: auto -10% -60px -10%; height: 120px; background: var(--bg); border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo { width: 42px; height: 42px; border-radius: 12px; background: rgba(255, 255, 255, .14); display: grid; place-items: center; flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.logo svg { width: 26px; height: 26px; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(20px, 3.6vw, 28px); letter-spacing: -.01em; margin: 0; line-height: 1.15; }
+.hero-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.langs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, .12); }
+.lang { border: 0; background: transparent; color: rgba(255, 255, 255, .75); font: 600 12.5px var(--f-data); letter-spacing: .04em; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
+.lang[aria-pressed="true"] { background: #fff; color: #16215f; }
+.iconbtn { border: 0; width: 36px; height: 36px; border-radius: 10px; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; display: grid; place-items: center; font-size: 17px; }
+.tg { display: inline-flex; align-items: center; gap: 8px; border-radius: 10px; padding: 8px 14px; background: #fff; color: #16215f; font-weight: 600; font-size: 14px; text-decoration: none; }
+.lede { color: rgba(255, 255, 255, .82); margin: 14px 0 0; max-width: 78ch; font-size: 14.5px; }
+.acct { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: rgba(255, 255, 255, .85); }
+.acct .btn { background: rgba(255, 255, 255, .14); color: #fff; border-color: transparent; }
+
+/* ---------- section switcher */
+.sections { position: relative; z-index: 2; margin-top: -40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sec { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: var(--r); padding: 12px 14px; text-align: left; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; box-shadow: var(--shadow); min-width: 0; }
+.sec .ic { grid-column: 1; grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-2); font: 700 13px var(--f-data); }
+.sec .nm { grid-column: 2; grid-row: 1; font-weight: 700; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sec .sb { grid-column: 2; grid-row: 2; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sec .ct { grid-column: 3; grid-row: 1 / 3; font: 600 15px var(--f-data); background: var(--surface-2); padding: 3px 9px; border-radius: 999px; }
+.sec[aria-pressed="true"] { border-color: transparent; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 8px 24px rgba(36, 67, 196, .35); }
+.sec[aria-pressed="true"] .sb { color: rgba(255, 255, 255, .8); }
+.sec[aria-pressed="true"] .ic.au, .sec[aria-pressed="true"] .ct { background: rgba(255, 255, 255, .18); color: #fff; }
+.sec[aria-pressed="true"] .ic.cz, .sec[aria-pressed="true"] .ic.de { box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); }
+.ic.cz { color: #fff; background: linear-gradient(180deg, #fff 0 50%, #d7141a 50% 100%); position: relative; overflow: hidden; }
+.ic.cz::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 55%; background: #11457e; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.ic.de { background: linear-gradient(180deg, #000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%); }
+.ic.au { font-size: 20px; }
+@media (max-width: 640px) {
+  .sections { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .sec { grid-template-columns: minmax(0, 1fr); padding: 10px 8px; text-align: center; justify-items: center; gap: 4px; }
+  .sec .ic, .sec .nm, .sec .ct { grid-column: 1; grid-row: auto; }
+  .sec .ic { width: 32px; height: 32px; }
+  .sec .sb { display: none; }
+  .sec .ct { font-size: 13px; }
+  .sec .nm { font-size: 13.5px; }
+}
+
+main.wrap { display: grid; gap: 16px; margin-top: 16px; }
+.secnote { color: var(--muted); font-size: 13.5px; margin: 0; max-width: 90ch; }
+
+/* ---------- KPI tiles */
+.run { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 2px; min-width: 0; }
+.kpi .k { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.kpi .v { font-family: var(--f-data); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi .v.accent { color: var(--accent); }
+.kpi .sub { font-size: 12px; color: var(--muted); }
+
+/* ---------- toolbar */
+.bar { display: grid; gap: 10px; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; background: var(--surface-2); padding: 4px; border-radius: 12px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; border: 0; background: transparent; color: var(--muted); font: 500 14px var(--f-body); padding: 7px 12px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.tab[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+.tab .c { font-family: var(--f-data); font-size: 12px; margin-left: 5px; color: var(--muted); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters select { flex: 1 1 150px; min-width: 0; }
+@media (max-width: 640px) { .filters .search { flex-basis: 100%; } }
+.search { flex: 1 1 200px; min-width: 0; position: relative; }
+.search input { width: 100%; font: 14px var(--f-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 8px 34px; }
+.search::before { content: "⌕"; position: absolute; left: 11px; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 18px; }
+select, .chk { font: 14px var(--f-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; max-width: 100%; }
+.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
+.chk input { accent-color: var(--accent); margin: 0; }
+.found { font-size: 13px; color: var(--muted); }
+
+/* ---------- cards grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; cursor: pointer; min-width: 0; box-shadow: var(--shadow); }
+.card.is-new { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
+.card.st-rejected { opacity: .62; }
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: transform .18s ease, box-shadow .18s ease; }
+  .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+  .media img { transition: opacity .2s; }
+}
+.media { position: relative; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--surface-2), var(--surface-3)); overflow: hidden; touch-action: pan-y; }
+.media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media.noimg::before { content: "🚗"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 46px; opacity: .35; }
+.media .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .45); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; opacity: 0; }
+.media .nav.prev { left: 8px; } .media .nav.next { right: 8px; }
+.card:hover .media .nav, .media .nav:focus-visible { opacity: 1; }
+@media (hover: none) { .media .nav { opacity: .85; width: 28px; height: 28px; } }
+.media .count { position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, .55); color: #fff; font: 600 11.5px var(--f-data); padding: 2px 7px; border-radius: 999px; }
+.badges { position: absolute; left: 8px; top: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 5px; pointer-events: none; }
+.badge { font: 700 12px var(--f-data); padding: 3px 8px; border-radius: 8px; background: rgba(0, 0, 0, .6); color: #fff; backdrop-filter: blur(4px); }
+.badge.off { background: var(--good); }
+.badge.new { background: var(--accent); }
+.badge.bad { background: var(--bad); }
+.badge.src { margin-left: auto; font-weight: 600; font-family: var(--f-body); }
+.badge.time { background: #111a; }
+.body { padding: 12px 14px 4px; display: grid; gap: 6px; flex: 1; align-content: start; }
+.row1 { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.plate { flex: none; display: inline-flex; align-items: stretch; border: 1.5px solid var(--plate-ink); border-radius: 4px; overflow: hidden; background: var(--plate); color: var(--plate-ink); font: 600 12.5px var(--f-data); line-height: 1; }
+.plate .eu { background: var(--plate-eu); color: #fff; font-size: 8.5px; padding: 4px 3px 2px; display: grid; place-items: end center; min-width: 14px; }
+.plate .t { padding: 4px 6px; letter-spacing: .05em; display: grid; place-items: center; }
+.title { font-weight: 600; font-size: 15px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.specs { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.specs b { color: var(--fg); font-weight: 600; font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+.pricerow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.price { font-family: var(--f-data); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.price small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.mkt { font-size: 12.5px; color: var(--muted); }
+.mkt .num { color: var(--fg); }
+.meter { position: relative; height: 7px; background: var(--surface-3); border-radius: 4px; margin: 2px 0; }
+.meter i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--good), color-mix(in srgb, var(--good) 70%, #fff)); border-radius: 4px; }
+.meter b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg); border-radius: 1px; }
+.gain { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; }
+.gain .p { font: 600 14px var(--f-data); color: var(--good); }
+.gain .p.neg { color: var(--bad); }
+.dot { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.fast::before { background: var(--good); } .dot.slow::before { background: var(--warn); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.chip.hot { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.chip.good { background: var(--good-soft); color: var(--good); }
+.chip.src { background: transparent; border: 1px solid var(--line); }
+.chip .hint { opacity: .75; font-weight: 400; }
+.foot { display: flex; gap: 6px; align-items: center; padding: 8px 10px 10px 14px; border-top: 1px solid var(--line); margin-top: 8px; }
+.foot .spacer { flex: 1; }
+.sbtn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; display: grid; place-items: center; font-size: 15px; }
+.sbtn[aria-pressed="true"] { color: #fff; border-color: transparent; }
+.sbtn.interested[aria-pressed="true"] { background: #e0407a; }
+.sbtn.contacted[aria-pressed="true"] { background: var(--good); }
+.sbtn.rejected[aria-pressed="true"] { background: var(--muted); }
+.more-link { font-size: 13px; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 6px 2px; }
+.cd { font: 600 12px var(--f-data); }
+
+/* ---------- shared blocks (cards, dialog, calculator) */
+.btn { font: 500 13.5px var(--f-body); border-radius: 10px; padding: 8px 13px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; }
+.btn[aria-pressed="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.small { padding: 4px 9px; font-size: 12.5px; }
+.btn.wide { justify-content: center; padding: 9px 14px; font-size: 14.5px; }
+.spacer { flex: 1; }
+.vin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
+.vin-k { font-size: 11px; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.vin code { font: 600 13px var(--f-data); letter-spacing: .04em; background: var(--surface-2); padding: 3px 7px; border-radius: 6px; overflow-wrap: anywhere; }
+.vin-none { color: var(--muted); }
+.desc { color: var(--muted); font-size: 13.5px; white-space: pre-line; overflow-wrap: anywhere; }
+.tagbox { display: grid; gap: 8px; align-content: start; background: var(--surface-2); border-radius: 14px; padding: 14px; }
+.disc { justify-self: start; font: 600 13px var(--f-data); color: var(--good); background: var(--good-soft); padding: 2px 8px; border-radius: 6px; }
+.legend { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+.margin { font-size: 13px; }
+.margin .num { font-weight: 600; color: var(--good); }
+.score { font-size: 12px; color: var(--muted); }
+.msg { background: var(--surface-2); border-radius: 12px; padding: 12px; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 6px; color: var(--muted); font-size: 12.5px; }
+.resale { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
+.rs-k { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.rs-b { font-size: 12px; color: var(--muted); }
+.resale.sold .rs-b { color: var(--good); font-weight: 500; }
+.tier { display: grid; gap: 1px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.tier:last-of-type { border-bottom: 0; }
+.t-h, .t-p { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.t-h { font-size: 12.5px; font-weight: 600; }
+.t-days { font: 500 12px var(--f-data); color: var(--muted); }
+.t-p { font-size: 13px; color: var(--muted); }
+.t-p b { color: var(--fg); }
+.t-net { font-weight: 600; font-size: 14px; }
+.t-net.pos { color: var(--good); }
+.t-net.neg { color: var(--bad); }
+.liq { font-size: 12.5px; font-weight: 600; }
+.liq.fast { color: var(--good); } .liq.medium { color: var(--muted); } .liq.slow { color: var(--warn); }
+.rs-note { font-size: 11.5px; color: var(--muted); }
+.seller-says, .ai { border-radius: 12px; padding: 10px 12px; background: var(--surface-2); display: grid; gap: 4px; font-size: 13px; }
+.ss-k, .ai-k { font-size: 11.5px; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+.ss-row { display: grid; gap: 1px; }
+.ss-row.critical .ss-name { color: var(--bad); font-weight: 700; }
+.ss-row.serious .ss-name { color: var(--warn); font-weight: 600; }
+.ss-row.minor .ss-name { color: var(--muted); }
+.ss-q { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.ai-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.ai-score { font: 600 12.5px var(--f-data); padding: 1px 7px; border-radius: 6px; background: var(--surface); }
+.ai-score.s5, .ai-score.s4 { color: var(--good); } .ai-score.s3 { color: var(--warn); } .ai-score.s2, .ai-score.s1 { color: var(--bad); }
+.ai-verdict { font-size: 12px; color: var(--muted); }
+.ai.caution { box-shadow: inset 3px 0 0 var(--warn); }
+.ai-sum { overflow-wrap: anywhere; }
+.ai-issues { margin: 2px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+.ai-issues li.serious { color: var(--warn); }
+.empty, .note { background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); padding: 28px; text-align: center; color: var(--muted); grid-column: 1 / -1; }
+.note { padding: 12px 16px; text-align: left; border-style: solid; font-size: 13.5px; }
+.note.info { border-color: transparent; background: var(--accent-soft); color: var(--fg); }
+.skel { border-radius: var(--r); background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); background-size: 200% 100%; min-height: 330px; }
+@media (prefers-reduced-motion: no-preference) { .skel { animation: sh 1.2s infinite linear; } @keyframes sh { to { background-position: -200% 0; } } }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--surface); padding: 9px 16px; border-radius: 10px; font-size: 14px; z-index: 50; box-shadow: var(--shadow-lg); }
+footer { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+.bignum { font: 700 18px var(--f-data); color: var(--accent); }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 13.5px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.bid { border-radius: 12px; padding: 10px 12px; background: var(--good-soft); color: var(--good); display: grid; gap: 2px; }
+.bid .v { font: 700 20px var(--f-data); }
+.bid .n { font-size: 12px; opacity: .85; }
+
+/* ---------- detail dialog */
+dialog.dlg { border: 0; padding: 0; border-radius: 20px; width: min(1100px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--fg); box-shadow: var(--shadow-lg); overflow: hidden; }
+dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3px); }
+.dlg-in { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100dvh - 24px); }
+.dlg-head { display: flex; gap: 8px; align-items: center; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { font-size: 16.5px; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlg-body { overflow-y: auto; padding: 16px 18px 20px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 18px; align-content: start; }
+.dlg-main, .dlg-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.gal { display: grid; gap: 8px; }
+.gal-main { position: relative; border-radius: 14px; overflow: hidden; background: var(--surface-2); aspect-ratio: 4 / 3; touch-action: pan-y; }
+.gal-main img { width: 100%; height: 100%; object-fit: contain; background: #0b0d12; display: block; }
+.gal-main .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .5); color: #fff; font-size: 26px; cursor: pointer; display: grid; place-items: center; }
+.gal-main .nav.prev { left: 10px; } .gal-main .nav.next { right: 10px; }
+.gal-main .count { position: absolute; right: 10px; bottom: 10px; background: rgba(0, 0, 0, .55); color: #fff; font: 600 12px var(--f-data); padding: 3px 9px; border-radius: 999px; }
+.thumbs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.thumbs button { flex: none; width: 72px; height: 54px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; padding: 0; background: var(--surface-2); cursor: pointer; }
+.thumbs button[aria-current="true"] { border-color: var(--accent); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dlg-title { font-weight: 700; font-size: 18px; margin: 0; overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 820px) {
+  dialog.dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
+  .dlg-in { max-height: 100dvh; height: 100dvh; }
+  .dlg-body { grid-template-columns: minmax(0, 1fr); padding: 12px 14px 28px; }
+}
+
+/* ---------- calculator */
+.calc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.calc-toggle { width: 100%; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; text-align: left; background: none; border: 0; padding: 14px 16px; cursor: pointer; color: var(--fg); font: inherit; }
+.calc-toggle::after { content: "▾"; margin-left: auto; color: var(--muted); }
+.calc-toggle[aria-expanded="true"]::after { content: "▴"; }
+.ct-i { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 16px; }
+.ct-t { font-weight: 700; font-size: 15.5px; }
+.ct-h { color: var(--muted); font-size: 13px; }
+.calc-body { padding: 0 16px 16px; display: grid; gap: 12px; }
+.fld { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.fld input, .fld select, .fld textarea { font: 14px var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; min-width: 0; }
+.fld textarea { resize: vertical; }
+.calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.fld-chk { align-self: center; }
+.calc-msg { color: var(--muted); font-size: 13.5px; }
+.calc-res { display: grid; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 12px 14px; }
+.cr-verdict { font-weight: 700; font-size: 17px; }
+.cr-verdict.great, .cr-verdict.good { color: var(--good); } .cr-verdict.fair { color: var(--fg); } .cr-verdict.high { color: var(--bad); }
+.calc-date { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- accounts (auth.js) */
+.auth { display: grid; justify-items: center; padding-block: 12px 24px; }
+.auth-card { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: grid; gap: 12px; box-shadow: var(--shadow); }
+.auth-card h2 { margin: 0; font-family: var(--f-display); font-size: 20px; }
+.auth-card p { margin: 0; color: var(--muted); }
+.auth-card .fld input { font-size: 15px; padding: 9px 11px; }
+.auth-err { color: var(--bad); font-size: 13.5px; }
+.auth-ok { color: var(--good); font-size: 13.5px; }
+.auth-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; }
+.linkbtn { border: 0; background: none; color: var(--accent); padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.pw-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12.5px; }
+.pw-rules li { color: var(--muted); } .pw-rules li.ok { color: var(--good); }
+.pw-rules li::before { content: "○ "; } .pw-rules li.ok::before { content: "✓ "; }
+.admin { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; }
+.admin h2 { margin: 0; font-size: 16px; }
+.admin-table { overflow-x: auto; }
+.admin-table table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.admin-table th, .admin-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.admin-table input[type="date"] { font: 13px var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+</style>
+</head>
+<body>
+
+<header class="hero pad">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span>
+        <h1 data-i18n="appName">Автоохотник</h1>
+      </div>
+      <div class="hero-tools">
+        <a class="tg" id="tg" href="#" target="_blank" rel="noopener" hidden><span aria-hidden="true">✈</span><span data-i18n="tg">Уведомления в Telegram</span></a>
+        <div class="langs" role="group" aria-label="Language / Язык">
+          <button class="lang" data-lang="ru" aria-pressed="false" title="Русский">RU</button>
+          <button class="lang" data-lang="en" aria-pressed="false" title="English">EN</button>
+          <button class="lang" data-lang="uk" aria-pressed="false" title="Українська">UA</button>
+          <button class="lang" data-lang="cs" aria-pressed="false" title="Čeština">CZ</button>
+        </div>
+        <button class="iconbtn" id="theme" type="button" aria-label="Theme">◐</button>
+        <div class="acct" id="acct" hidden></div>
+      </div>
+    </div>
+    <p class="lede" data-i18n="lede">Машины ниже рынка в Чехии, Германии и на аукционах.</p>
+  </div>
+</header>
+
+<div class="pad">
+  <section class="auth wrap" id="auth" hidden aria-live="polite"></section>
+  <div id="app-main">
+    <nav class="sections wrap" id="sections" aria-label="Sections"></nav>
+    <main class="wrap">
+      <section class="admin" id="admin" hidden></section>
+      <p class="secnote" id="secnote"></p>
+      <section class="run" id="run"></section>
+
+      <section class="calc" id="calc">
+        <button class="calc-toggle" id="calc-toggle" aria-expanded="false" aria-controls="calc-body">
+          <span class="ct-i" aria-hidden="true">₭</span>
+          <span class="ct-t" data-i18n="calcTitle">Проверить машину</span>
+          <span class="ct-h" data-i18n="calcHint">объявление с Facebook или любого сайта</span>
+        </button>
+        <div class="calc-body" id="calc-body" hidden>
+          <label class="fld wide" for="c-paste"><span data-i18n="calcPaste">Вставьте текст объявления — поля заполнятся сами</span>
+            <textarea id="c-paste" rows="3"></textarea></label>
+          <div class="calc-grid">
+            <label class="fld" for="c-model"><span data-i18n="cModel">Модель</span><select id="c-model"></select></label>
+            <label class="fld" for="c-year"><span data-i18n="cYear">Год</span><input id="c-year" type="number" inputmode="numeric" min="1995" max="2030"></label>
+            <label class="fld" for="c-km"><span data-i18n="cKm">Пробег, км</span><input id="c-km" type="number" inputmode="numeric" min="0" step="1000"></label>
+            <label class="fld" for="c-country"><span data-i18n="cCountry">Где продаётся</span><select id="c-country">
+              <option value="cz" data-i18n="cCz">Чехия (Kč)</option><option value="de" data-i18n="cDe">Германия (€)</option></select></label>
+            <label class="fld" for="c-price"><span id="c-price-label" data-i18n="cPrice">Цена, Kč</span><input id="c-price" type="number" inputmode="numeric" min="0" step="100"></label>
+            <label class="fld de-only" for="c-rate" hidden><span data-i18n="cRate">Курс евро, Kč</span><input id="c-rate" type="number" inputmode="decimal" step="0.1"></label>
+            <label class="fld de-only" for="c-import" hidden><span data-i18n="cImport">Перегон и регистрация, Kč</span><input id="c-import" type="number" inputmode="numeric" step="1000"></label>
+            <label class="fld" for="c-fuel"><span data-i18n="cFuel">Топливо</span><select id="c-fuel">
+              <option value="" data-i18n="cUnknown">не знаю</option><option value="b" data-i18n="benzin">бензин</option>
+              <option value="n" data-i18n="nafta">дизель</option><option value="h" data-i18n="hybrid">гибрид</option><option value="e" data-i18n="elektro">электро</option></select></label>
+            <label class="fld" for="c-gear"><span data-i18n="cGear">Коробка</span><select id="c-gear">
+              <option value="" data-i18n="cUnknown">не знаю</option><option value="m" data-i18n="manual">механика</option><option value="a" data-i18n="automat">автомат</option></select></label>
+            <label class="fld" for="c-engine"><span data-i18n="cEngine">Объём двигателя</span><input id="c-engine" placeholder="1.6" inputmode="decimal"></label>
+            <label class="chk fld-chk"><input type="checkbox" id="c-perf"> <span data-i18n="cPerf">спортивная версия (RS, GTI, ST…)</span></label>
+          </div>
+          <div class="calc-out" id="calc-out" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <div class="bar" role="toolbar" id="bar">
+        <div class="tabs" id="tabs"></div>
+        <div class="filters">
+          <label class="search"><input id="f-q" type="search" autocomplete="off" data-i18n-ph="search"></label>
+          <select id="f-model"></select>
+          <select id="f-seller"></select>
+          <select id="f-sort"></select>
+          <label class="chk" id="f-hot-l"><input type="checkbox" id="f-hot"> <span id="f-hot-t"></span></label>
+          <span class="found" id="found"></span>
+        </div>
+      </div>
+
+      <div id="status" class="note" hidden></div>
+      <div class="grid" id="list" aria-live="polite">
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+      </div>
+
+      <footer id="footer"></footer>
+    </main>
+  </div>
+</div>
+
+<dialog class="dlg" id="dlg" aria-labelledby="dlg-h"><div class="dlg-in" id="dlg-in"></div></dialog>
+
+<script src="firebase-config.js"></script>
+<script>
+(() => {
+  const I18N = {
+    ru: {
+      appName: "Автоохотник CZ",
+      lede: "Ликвидные машины на Sauto.cz и Bazoš.cz, выставленные заметно ниже рынка. Рынок — медиана цен похожих объявлений: та же модель и поколение, близкий год, пробег, двигатель и топливо. Обновляется автоматически каждые 2 часа.",
+      tg: "Уведомления в Telegram", lastRun: "Последний поиск", checked: "Проверено объявлений", compsCount: "Для сравнения цен", liveCount: "Актуальных находок",
+      minAgo: "{n} мин назад", hAgo: "{n} ч назад", dAgo: "{n} дн назад", justNow: "только что",
+      new: "Новые", interested: "Интересно", contacted: "Связался", rejected: "Не подходит", archived: "Архив", all: "Все",
+      allModels: "Все модели", allSellers: "Все продавцы", privateOnly: "Только частники", dealerOnly: "Только дилеры",
+      sortScore: "Сначала лучшие", sortDiscount: "Самая большая скидка", sortMargin: "Самая большая маржа", sortKm: "Меньше пробег", sortPrice: "Дешевле", sortFound: "Новые находки",
+      hotOnly: "С ключевыми фразами", loading: "Загружаю находки…",
+      footer: "Цены — запрашиваемые, не цены сделок. Перед покупкой проверьте VIN, историю пробега и состояние машины на месте. Сообщения продавцам отправляете вы сами. Отметки «Интересно», «Связался», «Не подходит» сохраняются только в этом браузере.",
+      private: "частник", dealer: "дилер", crashed: "отмечена как битая в прошлом", approx: "оценка рынка приблизительная",
+      gone: "пропала из выдачи: продана, снята или подорожала", cheaper: "подешевела: было {p} Kč", serviceBook: "сервисная книжка",
+      cebia: "есть отчёт Cebia от продавца", lowKm: "малый пробег в год", km: "км", kmYear: "км/год", engine: "двигатель",
+      nafta: "дизель", benzin: "бензин", hybrid: "гибрид", elektro: "электро", automat: "автомат", manual: "механика",
+      listed: "выставлено", foundAt: "найдено", descMore: "Описание целиком", descLess: "Свернуть",
+      vinNone: "нет в объявлении — попросите у продавца", copyVin: "Копировать VIN", checkKm: "Проверить пробег (MD ČR)",
+      msgHead: "Сообщение продавцу (на чешском). Предложение:", copy: "Копировать", offMarket: "−{p} % от рынка",
+      legendPrice: "цена", legendMarket: "рынок", marketLine: "Рынок ≈ {m} Kč · {n} похожих ({b})", resale: "Перепродажа ≈", score: "Оценка находки:",
+      open: "Открыть объявление", msgBtn: "Сообщение продавцу",
+      emptyTab: "В этой вкладке пока пусто. Попробуйте другую вкладку или снимите фильтры.", emptyAll: "Находок пока нет. Они появятся после первого поиска.",
+      copied: "Скопировано", selectManual: "Текст выделен — скопируйте вручную", loadError: "Не удалось загрузить находки. Обновите страницу чуть позже.", noData: "Нет данных",
+      bEngine: "тот же двигатель", bFuelGear: "то же топливо и КПП", bFuel: "то же топливо", bModel: "та же модель", bKm: "±{k} тыс. км", bNoFuel: "топливо не указано",
+      wNoStk: "без STK (техосмотра)", wRepair: "требует ремонта", wImport: "импорт без истории?", wLowKm: "подозрительно малый пробег — проверить по VIN",
+      wChain: "сетевой салон: уточните, не зависит ли цена от кредита или доп. услуг", wCheap: "слишком дёшево — проверить на мошенничество и скрытые дефекты",
+      hMove: "Переезд / новое авто",
+      urgent: "Срочно продают", urgentNote: "Продавцы пишут, что им нужно быстро продать: Rychlé jednání, Potřebuji prodat, Dědictví, Stěhování… С такими проще торговаться — предлагайте цену ниже.", cCountry: "Где продаётся", cCz: "Чехия (Kč)", cDe: "Германия (€)", cRate: "Курс евро, Kč", cImport: "Перегон и регистрация, Kč", cPriceEur: "Цена, €", cLanded: "Цена с ввозом: {p} € × {r} + {c} Kč = {t} Kč", cDefects: "Что пишут в объявлении", cProblem: "Проблемная машина — в объявлении серьёзная неисправность", dHail: "градобой", dExport: "только на экспорт, без гарантии",
+      calcTitle: "Проверить машину", calcHint: "объявление с Facebook или любого сайта", calcPaste: "Вставьте текст объявления — поля заполнятся сами", cModel: "Модель", cChoose: "выберите", cYear: "Год", cKm: "Пробег, км", cPrice: "Цена, Kč", cFuel: "Топливо", cGear: "Коробка", cEngine: "Объём двигателя", cPerf: "спортивная версия (RS, GTI, ST…)", cUnknown: "не знаю", cNeed: "Укажите модель, год, пробег и цену", cNoComps: "Слишком мало похожих объявлений для оценки", cNoData: "Данные для калькулятора появятся после ближайшего поиска", cLoading: "Загружаю данные рынка…", vGreat: "{p} % ниже рынка — стоит смотреть", vGood: "{p} % ниже рынка", vFair: "около рынка ({s} %)", vHigh: "{p} % дороже рынка", cProfitable: "выгодно для перепродажи", cDataDate: "данные рынка от {d}", lowData: "мало похожих — оценка неточная",
+      profitable: "Выгодные", tierQuick: "⚡ Быстро", tierTypical: "● Обычно", tierMax: "⏳ Максимум", listAt: "выставить", daysApprox: "≈{d} дн.", howToResell: "Как перепродать", netNote: "прибыль — чистыми, после торга и расходов ~{c} Kč", liqFast: "продаётся быстро", liqMedium: "продаётся средне", liqSlow: "продаётся медленно", liqBasisSold: "по {n} продажам", liqBasisAge: "по возрасту объявлений", profitNote: "Машины, на которых даже при быстрой продаже остаётся от {p} Kč чистыми — после торга и расходов ~{c} Kč. Только там, где цена продажи посчитана по частным объявлениям или реальным продажам, без серьёзных неисправностей и не медленно продающиеся модели.", sortYearNew: "Сначала новее", sortYearOld: "Сначала старше", sortSpeed: "Быстрее продаются", sortMargin: "Самая большая прибыль",
+      sellerSays: "Пишет продавец", aiTitle: "Проверка ИИ по фото и описанию", aiScore: "внешний вид {s}/5", aiOk: "без замечаний", aiCaution: "есть замечания", aiNoPhotos: "фото непригодны для оценки", aiPhoto: "фото", rejectedSub: "отсеяно после проверки описаний и фото: {n}",
+      defects: {"not_running": "не на ходу", "parts_or_repair": "на запчасти или в ремонт", "engine_failure": "неисправен двигатель", "gearbox_failure": "неисправна КПП", "head_gasket": "прокладка ГБЦ", "overheating": "перегрев", "flood": "после наводнения", "crashed": "битая", "no_papers": "нет документов", "finance_only_price": "цена только при кредите", "lease": "лизинг или аренда", "coolant_leak": "уходит антифриз", "oil_leak": "течёт масло", "oil_consumption": "ест масло", "smoke": "дымит", "clutch": "сцепление", "flywheel": "маховик", "turbo": "турбина", "dpf": "сажевый фильтр", "injectors": "форсунки", "warning_lights": "горит контролька", "electrical": "электрика", "suspension_brakes": "ходовая или тормоза", "rust": "ржавчина", "structural_rust": "сквозная ржавчина", "no_stk": "нет STK", "repair_needed": "нужен ремонт", "mileage_doubt": "пробег под вопросом", "body_cosmetic": "вмятины, царапины", "glass": "трещина стекла", "tyres": "нужна резина", "interior_wear": "износ салона", "ac": "кондиционер", "accident_damage": "следы аварии", "paint_mismatch": "перекрашенные детали", "photos_insufficient": "мало или плохие фото", "stock_or_other_car_photos": "фото не этой машины?", "other": "другое"},
+      sellReal: "Реально продать", sellQuick: "быстро", sellTypical: "обычно", basisSold: "по {n} проданным похожим, уходят за ~{d} дн.", basisSoldN: "по {n} проданным похожим", basisPrivate: "по {n} объявлениям частников, с учётом торга", basisEstimate: "грубая оценка: мало данных", net: "Чистыми после расходов ~{c} Kč:", soldTracked: "отслежено продаж: {n}",
+      hints: { "Rychlé jednání": "быстрое решение", "Při rychlém jednání sleva": "скидка при быстрой сделке", "Potřebuji prodat": "нужно продать", "Dohoda možná": "возможен торг", "Rodinné auto": "семейный автомобиль", "Dědictví": "наследство" },
+    },
+    en: {
+      appName: "Car Hunter CZ",
+      lede: "Liquid used cars on Sauto.cz and Bazoš.cz listed well below market. The market price is the median of similar listings: same model and generation, similar year, mileage, engine and fuel. Updated automatically every 2 hours.",
+      tg: "Telegram alerts", lastRun: "Last search", checked: "Listings checked", compsCount: "Used for price comparison", liveCount: "Active finds",
+      minAgo: "{n} min ago", hAgo: "{n} h ago", dAgo: "{n} d ago", justNow: "just now",
+      new: "New", interested: "Interesting", contacted: "Contacted", rejected: "Not for me", archived: "Archive", all: "All",
+      allModels: "All models", allSellers: "All sellers", privateOnly: "Private sellers only", dealerOnly: "Dealers only",
+      sortScore: "Best first", sortDiscount: "Biggest discount", sortMargin: "Biggest margin", sortKm: "Lowest mileage", sortPrice: "Cheapest", sortFound: "Newest finds",
+      hotOnly: "With hot phrases", loading: "Loading finds…",
+      footer: "Prices are asking prices, not sale prices. Before buying, check the VIN, the mileage history and the car in person. You contact sellers yourself. The “Interesting”, “Contacted” and “Not for me” marks are saved in this browser only.",
+      private: "private", dealer: "dealer", crashed: "marked as damaged in the past", approx: "rough market estimate",
+      gone: "gone from results: sold, removed or price raised", cheaper: "price dropped: was {p} Kč", serviceBook: "service book",
+      cebia: "seller attached a Cebia report", lowKm: "low yearly mileage", km: "km", kmYear: "km/yr", engine: "engine",
+      nafta: "diesel", benzin: "petrol", hybrid: "hybrid", elektro: "electric", automat: "automatic", manual: "manual",
+      listed: "listed", foundAt: "found", descMore: "Full description", descLess: "Collapse",
+      vinNone: "not in the ad — ask the seller", copyVin: "Copy VIN", checkKm: "Check mileage (MD ČR)",
+      msgHead: "Message to the seller (in Czech). Offer:", copy: "Copy", offMarket: "−{p} % below market",
+      legendPrice: "price", legendMarket: "market", marketLine: "Market ≈ {m} Kč · {n} similar ({b})", resale: "Resale ≈", score: "Deal score:",
+      open: "Open listing", msgBtn: "Message seller",
+      emptyTab: "Nothing in this tab yet. Try another tab or clear the filters.", emptyAll: "No finds yet. They will appear after the first search.",
+      copied: "Copied", selectManual: "Text selected — copy it manually", loadError: "Could not load the finds. Reload the page a bit later.", noData: "No data",
+      bEngine: "same engine", bFuelGear: "same fuel and gearbox", bFuel: "same fuel", bModel: "same model", bKm: "±{k}k km", bNoFuel: "fuel not stated",
+      wNoStk: "no valid STK (inspection)", wRepair: "needs repair", wImport: "import without history?", wLowKm: "suspiciously low mileage — check the VIN",
+      wChain: "dealer chain: ask whether the price depends on financing or extras", wCheap: "too cheap — check for fraud and hidden defects",
+      hMove: "Moving / new car",
+      urgent: "Urgent sellers", urgentNote: "Sellers say they need to sell fast: Rychlé jednání, Potřebuji prodat, Dědictví, Stěhování… They are easier to bargain with — offer less.", cCountry: "Listed in", cCz: "Czechia (Kč)", cDe: "Germany (€)", cRate: "Euro rate, Kč", cImport: "Transfer and registration, Kč", cPriceEur: "Price, €", cLanded: "Price with import: {p} € × {r} + {c} Kč = {t} Kč", cDefects: "What the ad says", cProblem: "Problem car — the ad mentions a serious fault", dHail: "hail damage", dExport: "export only, no warranty",
+      calcTitle: "Check a car", calcHint: "an ad from Facebook or any site", calcPaste: "Paste the ad text and the fields fill in", cModel: "Model", cChoose: "choose", cYear: "Year", cKm: "Mileage, km", cPrice: "Price, Kč", cFuel: "Fuel", cGear: "Gearbox", cEngine: "Engine size", cPerf: "performance version (RS, GTI, ST…)", cUnknown: "not sure", cNeed: "Enter the model, year, mileage and price", cNoComps: "Too few similar ads to estimate", cNoData: "Calculator data appears after the next search", cLoading: "Loading market data…", vGreat: "{p} % below market — worth a look", vGood: "{p} % below market", vFair: "about market price ({s} %)", vHigh: "{p} % above market", cProfitable: "good for resale", cDataDate: "market data from {d}", lowData: "few comparables — rough estimate",
+      profitable: "Best profit", tierQuick: "⚡ Quick", tierTypical: "● Typical", tierMax: "⏳ Max", listAt: "list at", daysApprox: "≈{d} days", howToResell: "How to resell", netNote: "profit is net, after haggling and ~{c} Kč costs", liqFast: "sells fast", liqMedium: "sells at a normal pace", liqSlow: "sells slowly", liqBasisSold: "from {n} sales", liqBasisAge: "from the age of current ads", profitNote: "Cars that leave at least {p} Kč net even on a quick sale, after haggling and ~{c} Kč costs. Only where the sale price comes from private ads or real sales, with no serious defects and not a slow-selling model.", sortYearNew: "Newest first", sortYearOld: "Oldest first", sortSpeed: "Sells fastest", sortMargin: "Biggest profit",
+      sellerSays: "The seller writes", aiTitle: "AI check of photos and text", aiScore: "condition {s}/5", aiOk: "nothing notable", aiCaution: "has issues", aiNoPhotos: "photos not usable for a verdict", aiPhoto: "photo", rejectedSub: "dropped after checking texts and photos: {n}",
+      defects: {"not_running": "not running", "parts_or_repair": "sold for parts or repair", "engine_failure": "engine fault", "gearbox_failure": "gearbox fault", "head_gasket": "head gasket", "overheating": "overheating", "flood": "flood damage", "crashed": "accident damage", "no_papers": "no papers", "finance_only_price": "price only with financing", "lease": "lease or rent", "coolant_leak": "coolant loss", "oil_leak": "oil leak", "oil_consumption": "burns oil", "smoke": "smokes", "clutch": "clutch", "flywheel": "dual-mass flywheel", "turbo": "turbo", "dpf": "DPF", "injectors": "injectors", "warning_lights": "warning light on", "electrical": "electrics", "suspension_brakes": "suspension or brakes", "rust": "rust", "structural_rust": "structural rust", "no_stk": "no valid STK", "repair_needed": "needs repair", "mileage_doubt": "mileage in doubt", "body_cosmetic": "dents, scratches", "glass": "cracked glass", "tyres": "tyres needed", "interior_wear": "interior wear", "ac": "air conditioning", "accident_damage": "accident traces", "paint_mismatch": "repainted panels", "photos_insufficient": "few or poor photos", "stock_or_other_car_photos": "photos may not be this car", "other": "other"},
+      sellReal: "Realistic sale price", sellQuick: "quick", sellTypical: "typical", basisSold: "from {n} similar cars sold, they sell in ~{d} days", basisSoldN: "from {n} similar cars sold", basisPrivate: "from {n} private-seller ads, after haggling", basisEstimate: "rough estimate: little data", net: "Net after ~{c} Kč costs:", soldTracked: "sales tracked: {n}",
+      hints: { "Rychlé jednání": "quick deal", "Při rychlém jednání sleva": "discount for a quick deal", "Potřebuji prodat": "need to sell", "Dohoda možná": "negotiable", "Rodinné auto": "family car", "Dědictví": "inheritance" },
+    },
+    uk: {
+      appName: "Автомисливець CZ",
+      lede: "Ліквідні авто на Sauto.cz і Bazoš.cz, виставлені помітно нижче ринку. Ринок — медіана цін схожих оголошень: та сама модель і покоління, близький рік, пробіг, двигун і пальне. Оновлюється автоматично кожні 2 години.",
+      tg: "Сповіщення в Telegram", lastRun: "Останній пошук", checked: "Перевірено оголошень", compsCount: "Для порівняння цін", liveCount: "Актуальних знахідок",
+      minAgo: "{n} хв тому", hAgo: "{n} год тому", dAgo: "{n} дн тому", justNow: "щойно",
+      new: "Нові", interested: "Цікаво", contacted: "Зв’язався", rejected: "Не підходить", archived: "Архів", all: "Усі",
+      allModels: "Усі моделі", allSellers: "Усі продавці", privateOnly: "Лише приватні", dealerOnly: "Лише дилери",
+      sortScore: "Спочатку найкращі", sortDiscount: "Найбільша знижка", sortMargin: "Найбільша маржа", sortKm: "Менший пробіг", sortPrice: "Дешевші", sortFound: "Нові знахідки",
+      hotOnly: "З ключовими фразами", loading: "Завантажую знахідки…",
+      footer: "Ціни — запитувані, а не ціни угод. Перед купівлею перевірте VIN, історію пробігу та стан авто на місці. Продавцям пишете ви самі. Позначки «Цікаво», «Зв’язався», «Не підходить» зберігаються лише в цьому браузері.",
+      private: "приватний", dealer: "дилер", crashed: "позначена як бита в минулому", approx: "оцінка ринку приблизна",
+      gone: "зникла з видачі: продана, знята або подорожчала", cheaper: "подешевшала: було {p} Kč", serviceBook: "сервісна книжка",
+      cebia: "продавець додав звіт Cebia", lowKm: "малий річний пробіг", km: "км", kmYear: "км/рік", engine: "двигун",
+      nafta: "дизель", benzin: "бензин", hybrid: "гібрид", elektro: "електро", automat: "автомат", manual: "механіка",
+      listed: "виставлено", foundAt: "знайдено", descMore: "Опис повністю", descLess: "Згорнути",
+      vinNone: "немає в оголошенні — попросіть у продавця", copyVin: "Копіювати VIN", checkKm: "Перевірити пробіг (MD ČR)",
+      msgHead: "Повідомлення продавцю (чеською). Пропозиція:", copy: "Копіювати", offMarket: "−{p} % від ринку",
+      legendPrice: "ціна", legendMarket: "ринок", marketLine: "Ринок ≈ {m} Kč · {n} схожих ({b})", resale: "Перепродаж ≈", score: "Оцінка знахідки:",
+      open: "Відкрити оголошення", msgBtn: "Повідомлення продавцю",
+      emptyTab: "У цій вкладці поки порожньо. Спробуйте іншу вкладку або зніміть фільтри.", emptyAll: "Знахідок поки немає. Вони з’являться після першого пошуку.",
+      copied: "Скопійовано", selectManual: "Текст виділено — скопіюйте вручну", loadError: "Не вдалося завантажити знахідки. Оновіть сторінку трохи пізніше.", noData: "Немає даних",
+      bEngine: "той самий двигун", bFuelGear: "те саме пальне і КПП", bFuel: "те саме пальне", bModel: "та сама модель", bKm: "±{k} тис. км", bNoFuel: "пальне не вказано",
+      wNoStk: "без STK (техогляду)", wRepair: "потребує ремонту", wImport: "імпорт без історії?", wLowKm: "підозріло малий пробіг — перевірте VIN",
+      wChain: "мережевий салон: уточніть, чи не залежить ціна від кредиту або дод. послуг", wCheap: "занадто дешево — перевірте на шахрайство і приховані дефекти",
+      hMove: "Переїзд / нове авто",
+      urgent: "Терміново продають", urgentNote: "Продавці пишуть, що їм треба швидко продати: Rychlé jednání, Potřebuji prodat, Dědictví, Stěhování… З ними легше торгуватися — пропонуйте ціну нижче.", cCountry: "Де продається", cCz: "Чехія (Kč)", cDe: "Німеччина (€)", cRate: "Курс євро, Kč", cImport: "Перегін і реєстрація, Kč", cPriceEur: "Ціна, €", cLanded: "Ціна з ввезенням: {p} € × {r} + {c} Kč = {t} Kč", cDefects: "Що пишуть в оголошенні", cProblem: "Проблемне авто — в оголошенні серйозна несправність", dHail: "градобій", dExport: "лише на експорт, без гарантії",
+      calcTitle: "Перевірити авто", calcHint: "оголошення з Facebook чи будь-якого сайту", calcPaste: "Вставте текст оголошення — поля заповняться самі", cModel: "Модель", cChoose: "оберіть", cYear: "Рік", cKm: "Пробіг, км", cPrice: "Ціна, Kč", cFuel: "Пальне", cGear: "Коробка", cEngine: "Об’єм двигуна", cPerf: "спортивна версія (RS, GTI, ST…)", cUnknown: "не знаю", cNeed: "Вкажіть модель, рік, пробіг і ціну", cNoComps: "Замало схожих оголошень для оцінки", cNoData: "Дані для калькулятора з’являться після найближчого пошуку", cLoading: "Завантажую дані ринку…", vGreat: "{p} % нижче ринку — варто дивитися", vGood: "{p} % нижче ринку", vFair: "близько ринку ({s} %)", vHigh: "{p} % дорожче ринку", cProfitable: "вигідно для перепродажу", cDataDate: "дані ринку від {d}", lowData: "мало схожих — оцінка неточна",
+      profitable: "Вигідні", tierQuick: "⚡ Швидко", tierTypical: "● Зазвичай", tierMax: "⏳ Максимум", listAt: "виставити", daysApprox: "≈{d} дн.", howToResell: "Як перепродати", netNote: "прибуток — чистими, після торгу і витрат ~{c} Kč", liqFast: "продається швидко", liqMedium: "продається середньо", liqSlow: "продається повільно", liqBasisSold: "за {n} продажами", liqBasisAge: "за віком оголошень", profitNote: "Авто, на яких навіть при швидкому продажу лишається від {p} Kč чистими — після торгу і витрат ~{c} Kč. Лише там, де ціну продажу пораховано за приватними оголошеннями або реальними продажами, без серйозних несправностей і не моделі, що продаються повільно.", sortYearNew: "Спочатку новіші", sortYearOld: "Спочатку старші", sortSpeed: "Швидше продаються", sortMargin: "Найбільший прибуток",
+      sellerSays: "Пише продавець", aiTitle: "Перевірка ШІ за фото й описом", aiScore: "зовнішній вигляд {s}/5", aiOk: "без зауважень", aiCaution: "є зауваження", aiNoPhotos: "фото непридатні для оцінки", aiPhoto: "фото", rejectedSub: "відсіяно після перевірки описів і фото: {n}",
+      defects: {"not_running": "не на ходу", "parts_or_repair": "на запчастини або в ремонт", "engine_failure": "несправний двигун", "gearbox_failure": "несправна КПП", "head_gasket": "прокладка ГБЦ", "overheating": "перегрів", "flood": "після повені", "crashed": "бита", "no_papers": "немає документів", "finance_only_price": "ціна лише з кредитом", "lease": "лізинг або оренда", "coolant_leak": "тече антифриз", "oil_leak": "тече масло", "oil_consumption": "їсть масло", "smoke": "димить", "clutch": "зчеплення", "flywheel": "маховик", "turbo": "турбіна", "dpf": "сажовий фільтр", "injectors": "форсунки", "warning_lights": "горить контрольна лампа", "electrical": "електрика", "suspension_brakes": "ходова або гальма", "rust": "іржа", "structural_rust": "наскрізна іржа", "no_stk": "немає STK", "repair_needed": "потрібен ремонт", "mileage_doubt": "пробіг під питанням", "body_cosmetic": "вм’ятини, подряпини", "glass": "тріщина скла", "tyres": "потрібна гума", "interior_wear": "знос салону", "ac": "кондиціонер", "accident_damage": "сліди аварії", "paint_mismatch": "перефарбовані деталі", "photos_insufficient": "мало або погані фото", "stock_or_other_car_photos": "фото не цього авто?", "other": "інше"},
+      sellReal: "Реально продати", sellQuick: "швидко", sellTypical: "зазвичай", basisSold: "за {n} проданими схожими, продаються за ~{d} дн.", basisSoldN: "за {n} проданими схожими", basisPrivate: "за {n} оголошеннями приватних продавців, з урахуванням торгу", basisEstimate: "груба оцінка: мало даних", net: "Чистими після витрат ~{c} Kč:", soldTracked: "відстежено продажів: {n}",
+      hints: { "Rychlé jednání": "швидке рішення", "Při rychlém jednání sleva": "знижка за швидку угоду", "Potřebuji prodat": "потрібно продати", "Dohoda možná": "можливий торг", "Rodinné auto": "сімейне авто", "Dědictví": "спадщина" },
+    },
+    cs: {
+      appName: "Lovec aut CZ",
+      lede: "Dobře prodejná ojetá auta na Sauto.cz a Bazoš.cz nabízená výrazně pod tržní cenou. Tržní cena je medián podobných inzerátů: stejný model a generace, podobný rok, nájezd, motor a palivo. Aktualizuje se automaticky každé 2 hodiny.",
+      tg: "Upozornění v Telegramu", lastRun: "Poslední hledání", checked: "Prověřeno inzerátů", compsCount: "Pro srovnání cen", liveCount: "Aktuálních nálezů",
+      minAgo: "před {n} min", hAgo: "před {n} h", dAgo: "před {n} dny", justNow: "právě teď",
+      new: "Nové", interested: "Zajímavé", contacted: "Kontaktováno", rejected: "Nevyhovuje", archived: "Archiv", all: "Vše",
+      allModels: "Všechny modely", allSellers: "Všichni prodejci", privateOnly: "Jen soukromí", dealerOnly: "Jen autobazary",
+      sortScore: "Nejlepší první", sortDiscount: "Největší sleva", sortMargin: "Největší marže", sortKm: "Nejnižší nájezd", sortPrice: "Nejlevnější", sortFound: "Nejnovější nálezy",
+      hotOnly: "S klíčovými frázemi", loading: "Načítám nálezy…",
+      footer: "Ceny jsou nabídkové, ne prodejní. Před koupí si ověřte VIN, historii nájezdu a stav vozu na místě. Prodejce kontaktujete sami. Značky „Zajímavé“, „Kontaktováno“ a „Nevyhovuje“ se ukládají jen v tomto prohlížeči.",
+      private: "soukromník", dealer: "autobazar", crashed: "v minulosti havarované (dle inzerátu)", approx: "odhad trhu je orientační",
+      gone: "zmizelo z nabídky: prodáno, staženo nebo zdraženo", cheaper: "zlevněno: původně {p} Kč", serviceBook: "servisní knížka",
+      cebia: "prodejce přiložil prověrku Cebia", lowKm: "nízký roční nájezd", km: "km", kmYear: "km/rok", engine: "motor",
+      nafta: "nafta", benzin: "benzín", hybrid: "hybrid", elektro: "elektro", automat: "automat", manual: "manuál",
+      listed: "vloženo", foundAt: "nalezeno", descMore: "Celý popis", descLess: "Sbalit",
+      vinNone: "v inzerátu chybí — vyžádejte si ho od prodejce", copyVin: "Kopírovat VIN", checkKm: "Ověřit nájezd (MD ČR)",
+      msgHead: "Zpráva prodejci. Nabídka:", copy: "Kopírovat", offMarket: "−{p} % pod trhem",
+      legendPrice: "cena", legendMarket: "trh", marketLine: "Trh ≈ {m} Kč · {n} podobných ({b})", resale: "Přeprodej ≈", score: "Skóre nálezu:",
+      open: "Otevřít inzerát", msgBtn: "Zpráva prodejci",
+      emptyTab: "V této záložce zatím nic není. Zkuste jinou záložku nebo zrušte filtry.", emptyAll: "Zatím žádné nálezy. Objeví se po prvním hledání.",
+      copied: "Zkopírováno", selectManual: "Text je označený — zkopírujte ho ručně", loadError: "Nálezy se nepodařilo načíst. Obnovte stránku o něco později.", noData: "Žádná data",
+      bEngine: "stejný motor", bFuelGear: "stejné palivo a převodovka", bFuel: "stejné palivo", bModel: "stejný model", bKm: "±{k} tis. km", bNoFuel: "palivo neuvedeno",
+      wNoStk: "bez platné STK", wRepair: "vyžaduje opravu", wImport: "dovoz bez historie?", wLowKm: "podezřele nízký nájezd — ověřte VIN",
+      wChain: "síťový prodejce: ověřte, zda cena nezávisí na úvěru či doplňkových službách", wCheap: "podezřele levné — ověřte podvod a skryté vady",
+      hMove: "Stěhování / nové auto",
+      urgent: "Spěchají s prodejem", urgentNote: "Prodejci píšou, že potřebují rychle prodat: Rychlé jednání, Potřebuji prodat, Dědictví, Stěhování… S nimi se lépe smlouvá — nabídněte méně.", cCountry: "Kde se prodává", cCz: "Česko (Kč)", cDe: "Německo (€)", cRate: "Kurz eura, Kč", cImport: "Převoz a registrace, Kč", cPriceEur: "Cena, €", cLanded: "Cena s dovozem: {p} € × {r} + {c} Kč = {t} Kč", cDefects: "Co píšou v inzerátu", cProblem: "Problémové auto — inzerát uvádí vážnou závadu", dHail: "krupobití", dExport: "jen na export, bez záruky",
+      calcTitle: "Ověřit auto", calcHint: "inzerát z Facebooku nebo odkudkoli", calcPaste: "Vložte text inzerátu a pole se vyplní sama", cModel: "Model", cChoose: "vyberte", cYear: "Rok", cKm: "Nájezd, km", cPrice: "Cena, Kč", cFuel: "Palivo", cGear: "Převodovka", cEngine: "Objem motoru", cPerf: "sportovní verze (RS, GTI, ST…)", cUnknown: "nevím", cNeed: "Zadejte model, rok, nájezd a cenu", cNoComps: "Příliš málo podobných inzerátů pro odhad", cNoData: "Data pro kalkulačku budou po nejbližším hledání", cLoading: "Načítám data trhu…", vGreat: "{p} % pod trhem — stojí za pozornost", vGood: "{p} % pod trhem", vFair: "kolem tržní ceny ({s} %)", vHigh: "{p} % nad trhem", cProfitable: "výhodné pro přeprodej", cDataDate: "data trhu z {d}", lowData: "málo podobných — odhad je hrubý",
+      profitable: "Výhodné", tierQuick: "⚡ Rychle", tierTypical: "● Běžně", tierMax: "⏳ Maximum", listAt: "inzerovat za", daysApprox: "≈{d} dní", howToResell: "Jak přeprodat", netNote: "zisk je čistý, po smlouvání a nákladech ~{c} Kč", liqFast: "prodává se rychle", liqMedium: "prodává se průměrně", liqSlow: "prodává se pomalu", liqBasisSold: "podle {n} prodejů", liqBasisAge: "podle stáří inzerátů", profitNote: "Auta, na kterých i při rychlém prodeji zůstane aspoň {p} Kč čistého po smlouvání a nákladech ~{c} Kč. Jen tam, kde je prodejní cena spočítaná z inzerátů soukromníků nebo skutečných prodejů, bez vážných závad a ne pomalu prodejné modely.", sortYearNew: "Nejnovější", sortYearOld: "Nejstarší", sortSpeed: "Nejrychleji prodejné", sortMargin: "Největší zisk",
+      sellerSays: "Prodejce píše", aiTitle: "Kontrola AI z fotek a popisu", aiScore: "vzhled {s}/5", aiOk: "bez výhrad", aiCaution: "má výhrady", aiNoPhotos: "fotky nejsou použitelné", aiPhoto: "foto", rejectedSub: "vyřazeno po kontrole popisů a fotek: {n}",
+      defects: {"not_running": "nepojízdné", "parts_or_repair": "na díly nebo na opravu", "engine_failure": "závada motoru", "gearbox_failure": "závada převodovky", "head_gasket": "těsnění pod hlavou", "overheating": "přehřívání", "flood": "po povodni", "crashed": "havarované", "no_papers": "bez dokladů", "finance_only_price": "cena jen při financování", "lease": "leasing nebo pronájem", "coolant_leak": "ztráta chladicí kapaliny", "oil_leak": "únik oleje", "oil_consumption": "spotřeba oleje", "smoke": "kouří", "clutch": "spojka", "flywheel": "dvouhmotový setrvačník", "turbo": "turbo", "dpf": "DPF", "injectors": "vstřikovače", "warning_lights": "svítí kontrolka", "electrical": "elektrika", "suspension_brakes": "podvozek nebo brzdy", "rust": "koroze", "structural_rust": "prorezlá karoserie", "no_stk": "bez STK", "repair_needed": "potřebuje opravu", "mileage_doubt": "nejistý nájezd", "body_cosmetic": "ťukance, škrábance", "glass": "prasklé sklo", "tyres": "nutné pneu", "interior_wear": "opotřebený interiér", "ac": "klimatizace", "accident_damage": "stopy po nehodě", "paint_mismatch": "přelakované díly", "photos_insufficient": "málo nebo špatné fotky", "stock_or_other_car_photos": "fotky jiného auta?", "other": "jiné"},
+      sellReal: "Reálně prodáte za", sellQuick: "rychle", sellTypical: "běžně", basisSold: "podle {n} prodaných podobných vozů, prodají se za ~{d} dní", basisSoldN: "podle {n} prodaných podobných vozů", basisPrivate: "podle {n} inzerátů soukromníků, po smlouvání", basisEstimate: "hrubý odhad: málo dat", net: "Čistý zisk po nákladech ~{c} Kč:", soldTracked: "sledováno prodejů: {n}",
+      hints: {},
+    },
+  };
+  // Strings of the Germany and auctions sections and the new layout, merged into I18N.
+  const EXTRA = {
+    ru: {
+      appName: "Автоохотник",
+      lede: "Бот сам ищет машины ниже рынка: в Чехии (Sauto.cz, Bazoš.cz), в Германии (AutoScout24) и на аукционах. Каждую сравнивает с ценами похожих машин, считает прибыль после перепродажи в Чехии и проверяет описание на неисправности. Обновляется каждые 2 часа.",
+      secCz: "Чехия", secCzSub: "Sauto.cz и Bazoš.cz", secDe: "Германия", secDeSub: "AutoScout24 → ввоз в Чехию", secAu: "Аукционы", secAuSub: "дражбы и Zoll-Auktion",
+      noteCz: "Рынок — медиана цен похожих объявлений: та же модель и поколение, близкий год, пробег, двигатель и топливо. Нажмите на карточку — откроются все фото, расчёт перепродажи и сообщение продавцу.",
+      noteDe: "Машины с AutoScout24 (только без повреждений). Цена в Чехии = цена × курс + перегон и регистрация. Показаны те, что заметно дешевле рынка Германии или дают прибыль после перепродажи в Чехии. Бот не открывает сами объявления (AutoScout24 запрещает это роботам) — описание прочитайте сами: ищите Unfall, Motorschaden, Export.",
+      noteAu: "Легковые машины с чешских дражб (Portál dražeb: экзекуторы и инсольвенции) и немецкого таможенного аукциона Zoll-Auktion. Цена в торгах вырастет: «Ставить до» — максимум, при котором после перепродажи в Чехии остаётся прибыль. Состояние не гарантируется — смотрите машину вживую.",
+      search: "Поиск: модель, город, слово…", shown: "показано {n}", detail: "Подробнее", close: "Закрыть", prevCar: "Предыдущая", nextCar: "Следующая",
+      photoOf: "Фото {i} из {n}", themeT: "Сменить тему",
+      deActive: "Находки", auActive: "Все лоты", profitableAu: "Выгодные",
+      kDeChecked: "Проверено в Германии", kDeDeals: "Находок", kDeRate: "Курс и ввоз", kDeRateV: "{r} Kč/€ · +{c} Kč", kDeRejected: "отсеяно подозрительно дешёвых: {n}",
+      kAuLots: "Легковых лотов", kAuLotsSub: "Чехия {cz} · Германия {de}", kAuPriced: "С оценкой рынка", kAuGood: "Выгодные лоты",
+      dePrice: "Цена в Германии", deLandedShort: "в Чехии ≈ {t} Kč", deMarket: "Рынок Германии ≈ {m} € · {n} похожих ({b})", deOff: "−{p} % к рынку DE",
+      czMarket: "В Чехии такие стоят ≈ {m} Kč · {n} похожих ({b})", czOff: "−{p} % к рынку ЧР", whyCheap: "ниже рынка Германии", whyImport: "выгодно ввезти в Чехию",
+      plTop: "AutoScout24: очень хорошая цена", plGood: "AutoScout24: хорошая цена", plFair: "AutoScout24: справедливая цена", plHigh: "AutoScout24: выше рынка", plTooLow: "AutoScout24: подозрительно низкая цена",
+      deNoDesc: "Описание объявления бот не читал — откройте его и проверьте сами.", openDe: "Открыть на AutoScout24", deNoMarket: "мало похожих в Германии для сравнения",
+      auStart: "Начальная цена", auCurrent: "Текущая ставка", auBids: "ставок: {n}", auEstimate: "Оценка эксперта", auMaxBid: "Выгодно ставить до", auMaxBidNote: "чтобы после продажи в Чехии осталось от {p} Kč чистыми",
+      auStartsIn: "начало через {x}", auEndsIn: "до конца {x}", auRunning: "идёт сейчас", auEnded: "завершён", auOnline: "онлайн", auOnsite: "на месте",
+      auDeposit: "Залог (jistota)", auOrganizer: "Проводит", auWhere: "Где", auWhen: "Когда", auProblem: "проблемный лот", auNoEstimate: "Без оценки рынка: модели нет в нашей базе или в лоте не указаны год и пробег.",
+      auHideProblems: "Скрыть проблемные", auAllSources: "Все аукционы", auPd: "Чехия: дражбы", auZoll: "Германия: Zoll-Auktion", auPotential: "Прибыль при текущей цене", auWithImport: "с ввозом: {p} € × {r} + {c} Kč = {t} Kč",
+      openAu: "Открыть лот", sortEnds: "Скоро заканчиваются", sortPotential: "Самая большая прибыль", srcPd: "Portál dražeb", srcZoll: "Zoll-Auktion",
+      dd: "{n} д", hh: "{n} ч", mm: "{n} мин", repeated: "повторная дражба", voluntary: "добровольная", descTitle: "Описание",
+      footer2: "Цены — запрашиваемые или стартовые, не цены сделок. Перед покупкой проверьте VIN, историю пробега и машину вживую. Продавцам и организаторам пишете вы сами. Отметки ♥ ✓ ✕ сохраняются только в этом браузере.",
+      defects2: { no_keys: "нет ключей", read_description: "в заголовке «читайте описание»", brakes: "тормоза", export_only: "только на экспорт", hail: "градобой" },
+    },
+    en: {
+      appName: "Car Hunter",
+      lede: "The bot finds cars below market by itself: in Czechia (Sauto.cz, Bazoš.cz), in Germany (AutoScout24) and at auctions. Each is compared with the prices of similar cars, the profit after resale in Czechia is worked out and the text is checked for faults. Updated every 2 hours.",
+      secCz: "Czechia", secCzSub: "Sauto.cz and Bazoš.cz", secDe: "Germany", secDeSub: "AutoScout24 → import to CZ", secAu: "Auctions", secAuSub: "Czech auctions and Zoll-Auktion",
+      noteCz: "Market = median price of similar listings: same model and generation, similar year, mileage, engine and fuel. Click a card for all photos, the resale plan and a message to the seller.",
+      noteDe: "Cars from AutoScout24 (undamaged only). Price in Czechia = price × rate + transfer and registration. Shown when clearly below the German market or profitable to resell in Czechia. The bot does not open the ads themselves (AutoScout24 forbids robots) — read the description yourself: look for Unfall, Motorschaden, Export.",
+      noteAu: "Passenger cars from Czech auctions (Portál dražeb: bailiffs and insolvency) and the German customs auction Zoll-Auktion. The price will rise while bidding: “Bid up to” is the most you can pay and still profit after reselling in Czechia. Condition is not guaranteed — see the car in person.",
+      search: "Search: model, town, word…", shown: "{n} shown", detail: "Details", close: "Close", prevCar: "Previous", nextCar: "Next",
+      photoOf: "Photo {i} of {n}", themeT: "Switch theme",
+      deActive: "Finds", auActive: "All lots", profitableAu: "Good buys",
+      kDeChecked: "Checked in Germany", kDeDeals: "Finds", kDeRate: "Rate and import", kDeRateV: "{r} Kč/€ · +{c} Kč", kDeRejected: "suspiciously cheap dropped: {n}",
+      kAuLots: "Car lots", kAuLotsSub: "Czechia {cz} · Germany {de}", kAuPriced: "With a market estimate", kAuGood: "Good lots",
+      dePrice: "Price in Germany", deLandedShort: "in Czechia ≈ {t} Kč", deMarket: "German market ≈ {m} € · {n} similar ({b})", deOff: "−{p} % vs DE market",
+      czMarket: "In Czechia these cost ≈ {m} Kč · {n} similar ({b})", czOff: "−{p} % vs CZ market", whyCheap: "below the German market", whyImport: "worth importing to Czechia",
+      plTop: "AutoScout24: top price", plGood: "AutoScout24: good price", plFair: "AutoScout24: fair price", plHigh: "AutoScout24: above market", plTooLow: "AutoScout24: suspiciously low price",
+      deNoDesc: "The bot did not read the ad text — open it and check yourself.", openDe: "Open on AutoScout24", deNoMarket: "too few similar cars in Germany to compare",
+      auStart: "Starting price", auCurrent: "Current bid", auBids: "bids: {n}", auEstimate: "Expert valuation", auMaxBid: "Worth bidding up to", auMaxBidNote: "to keep at least {p} Kč net after selling in Czechia",
+      auStartsIn: "starts in {x}", auEndsIn: "ends in {x}", auRunning: "running now", auEnded: "ended", auOnline: "online", auOnsite: "on site",
+      auDeposit: "Deposit (jistota)", auOrganizer: "Run by", auWhere: "Where", auWhen: "When", auProblem: "problem lot", auNoEstimate: "No market estimate: the model is not in our data or the lot has no year and mileage.",
+      auHideProblems: "Hide problem lots", auAllSources: "All auctions", auPd: "Czechia: auctions", auZoll: "Germany: Zoll-Auktion", auPotential: "Profit at the current price", auWithImport: "with import: {p} € × {r} + {c} Kč = {t} Kč",
+      openAu: "Open the lot", sortEnds: "Ending soon", sortPotential: "Biggest profit", srcPd: "Portál dražeb", srcZoll: "Zoll-Auktion",
+      dd: "{n} d", hh: "{n} h", mm: "{n} min", repeated: "repeated auction", voluntary: "voluntary", descTitle: "Description",
+      footer2: "Prices are asking or starting prices, not sale prices. Before buying, check the VIN, the mileage history and the car in person. You contact sellers and organisers yourself. The ♥ ✓ ✕ marks are saved in this browser only.",
+      defects2: { no_keys: "no keys", read_description: "title says “read the description”", brakes: "brakes", export_only: "export only", hail: "hail damage" },
+    },
+    uk: {
+      appName: "Автомисливець",
+      lede: "Бот сам шукає авто нижче ринку: у Чехії (Sauto.cz, Bazoš.cz), у Німеччині (AutoScout24) і на аукціонах. Кожне порівнює з цінами схожих авто, рахує прибуток після перепродажу в Чехії та перевіряє опис на несправності. Оновлюється кожні 2 години.",
+      secCz: "Чехія", secCzSub: "Sauto.cz і Bazoš.cz", secDe: "Німеччина", secDeSub: "AutoScout24 → ввезення в Чехію", secAu: "Аукціони", secAuSub: "дражби і Zoll-Auktion",
+      noteCz: "Ринок — медіана цін схожих оголошень: та сама модель і покоління, близький рік, пробіг, двигун і пальне. Натисніть на картку — відкриються всі фото, розрахунок перепродажу і повідомлення продавцю.",
+      noteDe: "Авто з AutoScout24 (лише без пошкоджень). Ціна в Чехії = ціна × курс + перегін і реєстрація. Показано ті, що помітно дешевші за ринок Німеччини або дають прибуток після перепродажу в Чехії. Бот не відкриває самі оголошення (AutoScout24 забороняє це роботам) — опис прочитайте самі: шукайте Unfall, Motorschaden, Export.",
+      noteAu: "Легкові авто з чеських дражб (Portál dražeb: виконавці та інсольвенції) і німецького митного аукціону Zoll-Auktion. Ціна в торгах зросте: «Ставити до» — максимум, за якого після перепродажу в Чехії лишається прибуток. Стан не гарантується — дивіться авто наживо.",
+      search: "Пошук: модель, місто, слово…", shown: "показано {n}", detail: "Детальніше", close: "Закрити", prevCar: "Попередня", nextCar: "Наступна",
+      photoOf: "Фото {i} з {n}", themeT: "Змінити тему",
+      deActive: "Знахідки", auActive: "Усі лоти", profitableAu: "Вигідні",
+      kDeChecked: "Перевірено в Німеччині", kDeDeals: "Знахідок", kDeRate: "Курс і ввезення", kDeRateV: "{r} Kč/€ · +{c} Kč", kDeRejected: "відсіяно підозріло дешевих: {n}",
+      kAuLots: "Легкових лотів", kAuLotsSub: "Чехія {cz} · Німеччина {de}", kAuPriced: "З оцінкою ринку", kAuGood: "Вигідні лоти",
+      dePrice: "Ціна в Німеччині", deLandedShort: "у Чехії ≈ {t} Kč", deMarket: "Ринок Німеччини ≈ {m} € · {n} схожих ({b})", deOff: "−{p} % до ринку DE",
+      czMarket: "У Чехії такі коштують ≈ {m} Kč · {n} схожих ({b})", czOff: "−{p} % до ринку ЧР", whyCheap: "нижче ринку Німеччини", whyImport: "вигідно ввезти в Чехію",
+      plTop: "AutoScout24: дуже добра ціна", plGood: "AutoScout24: добра ціна", plFair: "AutoScout24: справедлива ціна", plHigh: "AutoScout24: вище ринку", plTooLow: "AutoScout24: підозріло низька ціна",
+      deNoDesc: "Опис оголошення бот не читав — відкрийте його і перевірте самі.", openDe: "Відкрити на AutoScout24", deNoMarket: "замало схожих у Німеччині для порівняння",
+      auStart: "Початкова ціна", auCurrent: "Поточна ставка", auBids: "ставок: {n}", auEstimate: "Оцінка експерта", auMaxBid: "Вигідно ставити до", auMaxBidNote: "щоб після продажу в Чехії лишилось від {p} Kč чистими",
+      auStartsIn: "початок через {x}", auEndsIn: "до кінця {x}", auRunning: "триває зараз", auEnded: "завершено", auOnline: "онлайн", auOnsite: "на місці",
+      auDeposit: "Застава (jistota)", auOrganizer: "Проводить", auWhere: "Де", auWhen: "Коли", auProblem: "проблемний лот", auNoEstimate: "Без оцінки ринку: моделі немає в нашій базі або в лоті не вказано рік і пробіг.",
+      auHideProblems: "Сховати проблемні", auAllSources: "Усі аукціони", auPd: "Чехія: дражби", auZoll: "Німеччина: Zoll-Auktion", auPotential: "Прибуток за поточної ціни", auWithImport: "з ввезенням: {p} € × {r} + {c} Kč = {t} Kč",
+      openAu: "Відкрити лот", sortEnds: "Скоро закінчуються", sortPotential: "Найбільший прибуток", srcPd: "Portál dražeb", srcZoll: "Zoll-Auktion",
+      dd: "{n} д", hh: "{n} год", mm: "{n} хв", repeated: "повторна дражба", voluntary: "добровільна", descTitle: "Опис",
+      footer2: "Ціни — запитувані або стартові, а не ціни угод. Перед купівлею перевірте VIN, історію пробігу та авто наживо. Продавцям і організаторам пишете ви самі. Позначки ♥ ✓ ✕ зберігаються лише в цьому браузері.",
+      defects2: { no_keys: "немає ключів", read_description: "у заголовку «читайте опис»", brakes: "гальма", export_only: "лише на експорт", hail: "градобій" },
+    },
+    cs: {
+      appName: "Lovec aut",
+      lede: "Bot sám hledá auta pod tržní cenou: v Česku (Sauto.cz, Bazoš.cz), v Německu (AutoScout24) a v dražbách. Každé porovná s cenami podobných aut, spočítá zisk po přeprodeji v Česku a zkontroluje popis na závady. Aktualizace každé 2 hodiny.",
+      secCz: "Česko", secCzSub: "Sauto.cz a Bazoš.cz", secDe: "Německo", secDeSub: "AutoScout24 → dovoz do ČR", secAu: "Dražby", secAuSub: "dražby a Zoll-Auktion",
+      noteCz: "Trh = medián cen podobných inzerátů: stejný model a generace, podobný rok, nájezd, motor a palivo. Klikněte na kartu — otevřou se všechny fotky, výpočet přeprodeje a zpráva prodejci.",
+      noteDe: "Auta z AutoScout24 (jen nepoškozená). Cena v Česku = cena × kurz + převoz a registrace. Zobrazena jsou ta, která jsou výrazně levnější než německý trh nebo přinesou zisk po přeprodeji v Česku. Bot samotné inzeráty neotevírá (AutoScout24 to robotům zakazuje) — popis si přečtěte sami: hledejte Unfall, Motorschaden, Export.",
+      noteAu: "Osobní auta z českých dražeb (Portál dražeb: exekuce a insolvence) a z německé celní aukce Zoll-Auktion. Cena v dražbě vzroste: „Přihazovat do“ je maximum, při kterém po přeprodeji v Česku zůstane zisk. Stav není zaručen — prohlédněte si auto osobně.",
+      search: "Hledat: model, město, slovo…", shown: "zobrazeno {n}", detail: "Detail", close: "Zavřít", prevCar: "Předchozí", nextCar: "Další",
+      photoOf: "Foto {i} z {n}", themeT: "Přepnout motiv",
+      deActive: "Nálezy", auActive: "Všechny položky", profitableAu: "Výhodné",
+      kDeChecked: "Prověřeno v Německu", kDeDeals: "Nálezů", kDeRate: "Kurz a dovoz", kDeRateV: "{r} Kč/€ · +{c} Kč", kDeRejected: "vyřazeno podezřele levných: {n}",
+      kAuLots: "Osobních aut", kAuLotsSub: "Česko {cz} · Německo {de}", kAuPriced: "S odhadem trhu", kAuGood: "Výhodné položky",
+      dePrice: "Cena v Německu", deLandedShort: "v Česku ≈ {t} Kč", deMarket: "Německý trh ≈ {m} € · {n} podobných ({b})", deOff: "−{p} % pod trhem DE",
+      czMarket: "V Česku stojí ≈ {m} Kč · {n} podobných ({b})", czOff: "−{p} % pod trhem ČR", whyCheap: "pod německým trhem", whyImport: "vyplatí se dovézt",
+      plTop: "AutoScout24: velmi dobrá cena", plGood: "AutoScout24: dobrá cena", plFair: "AutoScout24: férová cena", plHigh: "AutoScout24: nad trhem", plTooLow: "AutoScout24: podezřele nízká cena",
+      deNoDesc: "Popis inzerátu bot nečetl — otevřete ho a ověřte sami.", openDe: "Otevřít na AutoScout24", deNoMarket: "málo podobných v Německu pro srovnání",
+      auStart: "Vyvolávací cena", auCurrent: "Aktuální příhoz", auBids: "příhozů: {n}", auEstimate: "Odhadní cena", auMaxBid: "Vyplatí se přihazovat do", auMaxBidNote: "aby po prodeji v Česku zůstalo aspoň {p} Kč čistého",
+      auStartsIn: "začíná za {x}", auEndsIn: "končí za {x}", auRunning: "probíhá", auEnded: "ukončeno", auOnline: "elektronicky", auOnsite: "na místě",
+      auDeposit: "Jistota", auOrganizer: "Pořádá", auWhere: "Kde", auWhen: "Kdy", auProblem: "problémová položka", auNoEstimate: "Bez odhadu trhu: model není v našich datech nebo chybí rok a nájezd.",
+      auHideProblems: "Skrýt problémové", auAllSources: "Všechny dražby", auPd: "Česko: dražby", auZoll: "Německo: Zoll-Auktion", auPotential: "Zisk při aktuální ceně", auWithImport: "s dovozem: {p} € × {r} + {c} Kč = {t} Kč",
+      openAu: "Otevřít položku", sortEnds: "Brzy končí", sortPotential: "Největší zisk", srcPd: "Portál dražeb", srcZoll: "Zoll-Auktion",
+      dd: "{n} d", hh: "{n} h", mm: "{n} min", repeated: "opakovaná dražba", voluntary: "dobrovolná", descTitle: "Popis",
+      footer2: "Ceny jsou nabídkové nebo vyvolávací, ne prodejní. Před koupí si ověřte VIN, historii nájezdu a auto osobně. Prodejce a pořadatele kontaktujete sami. Značky ♥ ✓ ✕ se ukládají jen v tomto prohlížeči.",
+      defects2: { no_keys: "bez klíčů", read_description: "v titulku „čtěte popis“", brakes: "brzdy", export_only: "jen na export", hail: "krupobití" },
+    },
+  };
+  for (const [l, x] of Object.entries(EXTRA)) {
+    const { defects2, ...rest } = x;
+    Object.assign(I18N[l], rest);
+    I18N[l].defects = { ...(I18N[l].defects || {}), ...defects2 };
+  }
+
+  const WARN_KEYS = {
+    "без STK (техосмотра)": "wNoStk", "требует ремонта": "wRepair", "импорт без истории?": "wImport",
+    "подозрительно малый пробег — проверить по VIN": "wLowKm",
+    "сетевой салон: уточните, не зависит ли цена от кредита/доп. услуг": "wChain",
+    "слишком дёшево — проверить на мошенничество и скрытые дефекты": "wCheap",
+  };
+  const BASIS_KEYS = { "двигатель": "bEngine", "топливо+КПП": "bFuelGear", "топливо": "bFuel", "модель": "bModel" };
+  const SECTIONS = ["cz", "de", "au"];
+  const TABS = {
+    cz: ["new", "profitable", "urgent", "interested", "contacted", "rejected", "archived", "all"],
+    de: ["new", "profitable", "interested", "contacted", "rejected", "all"],
+    au: ["new", "profitable", "interested", "rejected", "all"],
+  };
+  const SORTS = {
+    cz: ["score", "discount", "margin", "year_new", "year_old", "speed", "km", "price", "found"],
+    de: ["score", "discount", "margin", "year_new", "year_old", "km", "price", "found"],
+    au: ["ends", "potential", "price", "year_new", "found"],
+  };
+  const SORT_LABEL = { score: "sortScore", discount: "sortDiscount", margin: "sortMargin", year_new: "sortYearNew", year_old: "sortYearOld",
+    speed: "sortSpeed", km: "sortKm", price: "sortPrice", found: "sortFound", ends: "sortEnds", potential: "sortPotential" };
+  const DEFAULT_F = (sec) => ({ tab: "new", model: "", seller: "", sort: sec === "au" ? "ends" : "score", hot: sec === "au", q: "" });
+
+  const state = {
+    section: "cz", data: { cz: [], de: [], au: [] }, meta: { cz: null, de: null, au: null }, loaded: false,
+    f: { cz: DEFAULT_F("cz"), de: DEFAULT_F("de"), au: DEFAULT_F("au") },
+    openMsg: new Set(), photo: new Map(), dialogId: null,
+  };
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => (n == null || isNaN(n)) ? "—" : Math.round(n).toLocaleString("cs-CZ").replace(/ /g, " ");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  function detectLang() {
+    const saved = store.get("ah-lang", null);
+    if (saved && I18N[saved]) return saved;
+    for (const l of navigator.languages || [navigator.language || ""]) {
+      const c = String(l).slice(0, 2).toLowerCase();
+      if (c === "ru" || c === "be") return "ru";
+      if (c === "uk") return "uk";
+      if (c === "cs" || c === "sk") return "cs";
+      if (c === "en") return "en";
+    }
+    return "en";
+  }
+  let lang = detectLang();
+  const t = (key, vars) => {
+    let s = (I18N[lang] && I18N[lang][key]) ?? I18N.ru[key] ?? key;
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace("{" + k + "}", v);
+    return s;
+  };
+
+  let local = store.get("ah-status", {}) || {};
+  (() => {
+    const ui = store.get("ah-ui", null);
+    if (ui && SECTIONS.includes(ui.section)) state.section = ui.section;
+    for (const s of SECTIONS) if (ui && ui.f && ui.f[s]) state.f[s] = { ...DEFAULT_F(s), ...ui.f[s] };
+    const old = store.get("ah-filters", null);  // filters saved by the previous version of the page
+    if (!ui && old) state.f.cz = { ...DEFAULT_F("cz"), ...old };
+  })();
+  const F = () => state.f[state.section];
+  const saveUi = () => store.set("ah-ui", { section: state.section, f: state.f });
+  const statusOf = (d) => local[d._id] || (d.live === false ? "archived" : "new");
+  const czMeta = () => state.meta.cz || {};
+
+  function toast(text) {
+    const el = document.createElement("div"); el.className = "toast"; el.textContent = text; document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1800);
+  }
+  let noteKey = "";
+  function note(key) { noteKey = key || ""; const n = $("status"); n.hidden = !noteKey; n.textContent = noteKey ? t(noteKey) : ""; }
+
+  // ---------------------------------------------------------------- theme
+  function applyTheme() {
+    const th = store.get("ah-theme", "");
+    if (th) document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme;
+  }
+  $("theme").addEventListener("click", () => {
+    const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    store.set("ah-theme", dark ? "light" : "dark"); applyTheme();
+  });
+  applyTheme();
+
+  function applyStatic() {
+    document.documentElement.lang = lang;
+    document.title = t("appName");
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); el.setAttribute("aria-label", t(el.dataset.i18nPh)); });
+    document.querySelectorAll(".lang").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    $("theme").title = t("themeT"); $("theme").setAttribute("aria-label", t("themeT"));
+    $("footer").textContent = t("footer2");
+    if (noteKey) note(noteKey);
+  }
+
+  // ---------------------------------------------------------------- time helpers
+  const parseTs = (s) => Date.parse(String(s || "").replace(" ", "T")) || 0;
+  function ago(runAt) {
+    const ts = parseTs(runAt);
+    if (!ts) return "";
+    const min = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    if (min < 2) return t("justNow");
+    if (min < 60) return t("minAgo", { n: min });
+    if (min < 48 * 60) return t("hAgo", { n: Math.round(min / 60) });
+    return t("dAgo", { n: Math.round(min / 1440) });
+  }
+  function span(ms) {
+    const m = Math.max(1, Math.round(ms / 60000));
+    if (m < 60) return t("mm", { n: m });
+    const h = Math.floor(m / 60);
+    if (h < 48) return t("hh", { n: h }) + (h < 6 && m % 60 ? " " + t("mm", { n: m % 60 }) : "");
+    return t("dd", { n: Math.floor(h / 24) }) + (h % 24 ? " " + t("hh", { n: h % 24 }) : "");
+  }
+  function timing(d) {
+    const now = Date.now(), st = parseTs(d.starts_at), en = parseTs(d.ends_at);
+    if (en && en < now) return { cls: "ended", text: t("auEnded") };
+    if (st && st > now) return { cls: "soon", text: t("auStartsIn", { x: span(st - now) }) };
+    if (en) return { cls: "running", text: t("auEndsIn", { x: span(en - now) }) };
+    if (d.time_left) return { cls: "running", text: d.time_left };
+    return { cls: "", text: "" };
+  }
+  const auEnded = (d) => { const en = parseTs(d.ends_at); return en && en < Date.now() - 30 * 60000; };
+
+  // ---------------------------------------------------------------- what a tab shows
+  const profitMin = () => czMeta().profit_tab_min || 10000;
+  const active = (d) => ["new", "interested", "contacted"].includes(statusOf(d));
+  const isProfitable = (d) => active(d)
+    && (d.resale_basis === "sold" || d.resale_basis === "private") && (d.profit_quick ?? -1) >= profitMin()
+    && (d.discount ?? 0) <= 0.5  // deeper discounts are usually fakes or hidden faults: not "best profit"
+    && !(d.defects || []).some((x) => x.sev === "serious")  // repairs would eat the profit
+    && (d.liquidity || {}).label !== "slow";
+  const isProfitableDe = (d) => active(d) && d.resale_basis !== "estimate" && (d.profit_quick ?? -1) >= profitMin()
+    && !(d.defects || []).some((x) => x.sev !== "minor") && (d.liquidity || {}).label !== "slow";
+  const isUrgent = (d) => active(d) && (d.hot || []).length > 0;
+  function inTab(sec, d, tab) {
+    const st = statusOf(d);
+    if (tab === "all") return true;
+    if (sec === "cz") {
+      if (tab === "profitable") return isProfitable(d);
+      if (tab === "urgent") return isUrgent(d);
+      return st === tab;
+    }
+    if (tab === "profitable") return sec === "de" ? isProfitableDe(d) : (active(d) && !!d.good);
+    if (tab === "new") return st === "new";
+    return st === tab;
+  }
+  const tabLabel = (sec, tab) => sec !== "cz" && tab === "new" ? t(sec === "de" ? "deActive" : "auActive")
+    : sec === "au" && tab === "profitable" ? t("profitableAu") : t(tab);
+  const speedRank = (d) => {
+    const l = d.liquidity || {};
+    if (l.days_typical != null) return l.days_typical;
+    return { fast: 15, medium: 40, slow: 90 }[l.label] ?? 999;
+  };
+  const sectionItems = (sec) => sec === "au" ? state.data.au.filter((d) => !auEnded(d)) : state.data[sec];
+
+  function visible(sec = state.section) {
+    const f = state.f[sec];
+    let xs = sectionItems(sec).filter((d) => inTab(sec, d, f.tab));
+    if (f.model) xs = xs.filter((d) => (sec === "au" ? d.source : d.model) === f.model);
+    if (f.seller && sec !== "au") xs = xs.filter((d) => (f.seller === "private") === !!d.private);
+    if (f.hot && sec === "cz") xs = xs.filter((d) => (d.hot || []).length);
+    if (f.hot && sec === "au") xs = xs.filter((d) => !d.problem);
+    if (f.q) {
+      const q = normText(f.q);
+      xs = xs.filter((d) => normText([d.title, d.model, d.location, d.seller, d.organizer].join(" ")).includes(q));
+    }
+    const found = (d) => -parseTs(d.first_found_at || d.found_at);
+    const keys = {
+      cz: { score: (d) => -d.score, discount: (d) => -d.discount, margin: (d) => -(d.profit_typical ?? d.resale_margin),
+            km: (d) => d.km, price: (d) => d.price, found, year_new: (d) => -(d.year * 1e7) + d.km, year_old: (d) => d.year * 1e7 + d.km,
+            speed: speedRank, profit: (d) => -(d.profit_quick ?? -1e9) },
+      de: { score: (d) => -d.score, discount: (d) => -(d.discount_de ?? d.discount ?? 0), margin: (d) => -(d.profit_typical ?? -1e9),
+            km: (d) => d.km, price: (d) => d.price_eur, found, year_new: (d) => -(d.year * 1e7) + d.km, year_old: (d) => d.year * 1e7 + d.km },
+      au: { ends: (d) => parseTs(d.ends_at) || parseTs(d.starts_at) || 9e15, potential: (d) => -(d.profit_typical ?? -1e9),
+            price: (d) => d.price_czk ?? 9e15, year_new: (d) => -(d.year || 0), found },
+    }[sec];
+    const key = keys[sec === "cz" && f.tab === "profitable" && f.sort === "score" ? "profit" : f.sort] || Object.values(keys)[0];
+    return xs.sort((a, b) => key(a) - key(b));
+  }
+
+  // ---------------------------------------------------------------- small pieces
+  const cheaperBy = (d) => { const h = d.price_history || []; return h.length > 1 && h[0][1] > d.price ? h[0][1] - d.price : 0; };
+  const warnText = (w) => WARN_KEYS[w] ? t(WARN_KEYS[w]) : (w.startsWith("сетевой салон") ? t("wChain") : w);
+  function hotChip(h) {
+    if (h === "Переезд / новое авто") return `<span class="chip hot">${esc(t("hMove"))}</span>`;
+    const hint = (I18N[lang].hints || {})[h];
+    return `<span class="chip hot">${esc(h)}${hint ? ` <span class="hint">· ${esc(hint)}</span>` : ""}</span>`;
+  }
+  function basisText(b) {
+    const m = /^(двигатель|топливо\+КПП|топливо|модель), (\d{4}–\d{4}), ±(\d+) тыс\. км(, топливо не указано)?$/.exec(b || "");
+    if (!m) return b || "";
+    return [t(BASIS_KEYS[m[1]]), m[2], t("bKm", { k: m[3] })].concat(m[4] ? [t("bNoFuel")] : []).join(", ");
+  }
+  const defectName = (code) => {
+    const c = code.replace(/^ai:/, "");
+    if (c === "hail") return t("dHail");
+    if (c === "export_only") return t("dExport");
+    return ((I18N[lang].defects || {})[c]) || I18N.ru.defects[c] || c;
+  };
+  const sign = (v) => (v >= 0 ? "+" : "−") + fmt(Math.abs(v));
+  const fuelName = (f) => f ? (I18N[lang][f] || f) : "";
+  const gearName = (g) => g ? t(g === "automat" ? "automat" : "manual") : "";
+  const plate = (cc, year) => `<span class="plate"><span class="eu">${esc(cc)}</span><span class="t">${esc(year || "—")}</span></span>`;
+  const PL = { "top-price": "plTop", "good-price": "plGood", "fair-price": "plFair", "increased-price": "plHigh", "somewhat-expensive": "plHigh",
+               "high-price": "plHigh", "expensive": "plHigh", "toolow-price": "plTooLow" };
+
+  function photosOf(d, big) {
+    const ph = (d.photos && d.photos.length ? d.photos : (d.image ? [d.image] : [])).filter(Boolean);
+    // AutoScout24 serves its search-result thumbnails in several sizes; the dialog asks for a larger one.
+    return big ? ph.map((p) => p.replace(/\/250x188\.webp$/, "/720x540.webp")) : ph;
+  }
+  const photoIdx = (d, n) => Math.min(Math.max(0, state.photo.get(d._id) || 0), Math.max(0, n - 1));
+  const imgTag = (src, small, cls = "") => `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" ${small && small !== src ? `data-fb="${esc(small)}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}else{this.closest('.media,.gal-main')?.classList.add('noimg');this.remove()}">`;
+
+  function vinRow(d) {
+    if (!d.vin) return d.source === "autoscout24" ? "" : `<div class="vin"><span class="vin-k">VIN</span><span class="vin-none">${esc(t("vinNone"))}</span></div>`;
+    return `<div class="vin"><span class="vin-k">VIN</span><code id="v-${esc(d._id)}">${esc(d.vin)}</code>
+      <button class="btn small" data-copyvin="${esc(d._id)}">${esc(t("copyVin"))}</button>
+      <a class="btn small" href="https://www.kontrolatachometru.cz/" target="_blank" rel="noopener">${esc(t("checkKm"))}</a></div>`;
+  }
+
+  function resaleBlock(d) {
+    if (d.resale_typical == null) {
+      return d.resale_margin != null ? `<div class="margin">${esc(t("resale"))} <span class="num">+${fmt(d.resale_margin)} Kč</span></div>` : "";
+    }
+    const costs = czMeta().resale_costs || 6000;
+    const liq = d.liquidity || {};
+    const days = (k) => liq[k] != null ? esc(t("daysApprox", { d: liq[k] })) : "";
+    const tiers = d.list_quick == null
+      ? [["tierQuick", d.resale_quick, d.profit_quick, ""], ["tierTypical", d.resale_typical, d.profit_typical, ""]]
+      : [["tierQuick", d.list_quick, d.profit_quick, "days_quick"], ["tierTypical", d.list_typical, d.profit_typical, "days_typical"],
+         ["tierMax", d.list_max, d.profit_max, "days_max"]];
+    const basis = d.resale_basis === "sold" ? t("basisSoldN", { n: d.resale_n })
+      : d.resale_basis === "private" ? t("basisPrivate", { n: d.resale_n }) : t("basisEstimate");
+    const liqText = { fast: "liqFast", medium: "liqMedium", slow: "liqSlow" }[liq.label];
+    const liqBasis = liq.basis === "sold" ? t("liqBasisSold", { n: liq.n }) : liq.basis === "age" ? t("liqBasisAge") : "";
+    return `<div class="resale ${d.resale_basis}">
+        <div class="rs-k">${esc(t("howToResell"))}</div>
+        ${tiers.map(([k, price, profit, dk]) => `<div class="tier">
+          <div class="t-h"><span>${esc(t(k))}</span><span class="t-days">${dk ? days(dk) : ""}</span></div>
+          <div class="t-p"><span>${esc(t("listAt"))} <b class="num">${fmt(price)}</b> Kč</span>
+            <span class="t-net num ${profit < 0 ? "neg" : "pos"}">${sign(profit)}</span></div></div>`).join("")}
+        <div class="rs-b">${esc(basis)}${d.resale_conf === "low" ? " · " + esc(t("lowData")) : ""}</div>
+        ${liqText ? `<div class="liq ${liq.label}">${esc(t(liqText))}${liqBasis ? " · " + esc(liqBasis) : ""}</div>` : ""}
+        <div class="rs-note">${esc(t("netNote", { c: fmt(costs) }))}</div>
+      </div>`;
+  }
+
+  function sellerBlock(d, withCritical) {
+    const xs = (d.defects || []).filter((x) => withCritical || x.sev !== "critical");
+    if (!xs.length) return "";
+    const lng = d.country === "DE" ? "de" : "cs";
+    return `<div class="seller-says"><div class="ss-k">${esc(t(d.section === "cz" ? "sellerSays" : "cDefects"))}</div>${xs.map((x) =>
+      `<div class="ss-row ${x.sev}"><span class="ss-name">${x.sev === "critical" ? "⛔ " : x.sev === "serious" ? "⚠ " : ""}${esc(defectName(x.code))}</span>
+       <span class="ss-q" lang="${lng}">«${esc(x.quote)}»</span></div>`).join("")}</div>`;
+  }
+
+  function aiBlock(d) {
+    const a = d.ai_check;
+    if (!a) return "";
+    const issues = (a.issues || []).filter((i) => i.severity !== "critical");
+    const verdict = a.verdict === "ok" ? t("aiOk") : t("aiCaution");
+    return `<div class="ai ${a.verdict}"><div class="ai-head"><span class="ai-k">${esc(t("aiTitle"))}</span>
+        <span class="ai-score s${a.condition_score}">${esc(t("aiScore", { s: a.condition_score }))}</span>
+        <span class="ai-verdict">${esc(verdict)}</span></div>
+      <div class="ai-sum">${esc((a.summary || {})[lang] || (a.summary || {}).ru || "")}${a.photos_usable === false ? " · " + esc(t("aiNoPhotos")) : ""}</div>
+      ${issues.length ? `<ul class="ai-issues">${issues.map((i) => `<li class="${i.severity}">${esc(defectName(i.code))}${i.source === "photo" ? ` (${esc(t("aiPhoto"))})` : ""}: <span ${i.source === "description" ? 'lang="cs"' : ""}>${esc(i.evidence)}</span></li>`).join("")}</ul>` : ""}
+    </div>`;
+  }
+
+  function statusBtns(d) {
+    const st = statusOf(d), id = esc(d._id);
+    const sets = d.section === "au" ? [["interested", "♥"], ["rejected", "✕"]] : [["interested", "♥"], ["contacted", "✓"], ["rejected", "✕"]];
+    return sets.map(([s, ic]) => `<button class="sbtn ${s}" data-set="${s}" data-id="${id}" aria-pressed="${st === s}" title="${esc(t(s))}" aria-label="${esc(t(s))}">${ic}</button>`).join("");
+  }
+
+  function media(d, badges) {
+    const ph = photosOf(d, false), i = photoIdx(d, ph.length), id = esc(d._id);
+    const nav = ph.length > 1 ? `<button class="nav prev" data-ph="-1" data-id="${id}" aria-label="‹">‹</button><button class="nav next" data-ph="1" data-id="${id}" aria-label="›">›</button><span class="count">${i + 1}/${ph.length}</span>` : "";
+    return `<div class="media ${ph.length ? "" : "noimg"}" data-swipe="${id}">${ph.length ? imgTag(ph[i]) : ""}${nav}<div class="badges">${badges}</div></div>`;
+  }
+  const freshNew = (d) => { const f = parseTs(d.first_found_at || d.found_at); return statusOf(d) === "new" && f && Date.now() - f < 24 * 3600 * 1000; };
+  const meterHtml = (price, market) => {
+    const pct = Math.max(0, Math.min(100, (price / (market * 1.15)) * 100)), mk = (1 / 1.15) * 100;
+    return `<div class="meter" aria-hidden="true"><i style="width:${pct}%"></i><b style="left:${mk}%"></b></div>`;
+  };
+  const liqDot = (d) => { const l = (d.liquidity || {}).label; const k = { fast: "liqFast", medium: "liqMedium", slow: "liqSlow" }[l]; return k ? `<span class="dot ${l}">${esc(t(k))}</span>` : ""; };
+  const gainHtml = (d) => d.profit_typical != null ? `<span class="p num ${d.profit_typical < 0 ? "neg" : ""}">${sign(d.profit_typical)} Kč</span>` : "";
+
+  // ---------------------------------------------------------------- cards
+  function cardShell(d, mediaHtml, bodyHtml, extraFoot = "") {
+    const st = statusOf(d);
+    return `<article class="card ${freshNew(d) ? "is-new" : ""} st-${st}" data-open="${esc(d._id)}" tabindex="0">
+      ${mediaHtml}<div class="body">${bodyHtml}</div>
+      <div class="foot"><button class="more-link" data-open="${esc(d._id)}">${esc(t("detail"))} →</button>${extraFoot}<span class="spacer"></span>${statusBtns(d)}</div>
+    </article>`;
+  }
+
+  function cardCz(d) {
+    const st = statusOf(d);
+    const badges = [
+      `<span class="badge off">−${Math.round(d.discount * 100)} %</span>`,
+      freshNew(d) ? `<span class="badge new">NEW</span>` : "",
+      st === "archived" ? `<span class="badge bad">${esc(t("archived"))}</span>` : "",
+      `<span class="badge src">${d.source === "sauto" ? "Sauto" : "Bazoš"}</span>`,
+    ].join("");
+    const warns = [...(d.defects || []).filter((x) => x.sev === "serious").map((x) => `<span class="chip warn">⚠ ${esc(defectName(x.code))}</span>`),
+      ...(d.warnings || []).map((w) => `<span class="chip warn">⚠ ${esc(warnText(w))}</span>`)];
+    const chips = [
+      d.private ? `<span class="chip good">${esc(t("private"))}</span>` : "",
+      cheaperBy(d) ? `<span class="chip good">${esc(t("cheaper", { p: fmt(d.price_history[0][1]) }))}</span>` : "",
+      ...(d.hot || []).slice(0, 2).map(hotChip), ...warns.slice(0, 2),
+    ].join("");
+    const body = `
+      <div class="row1">${plate("CZ", d.year)}<h3 class="title" lang="cs">${esc(d.title)}</h3></div>
+      <div class="specs"><span><b>${fmt(d.km)}</b> ${esc(t("km"))}</span>${d.fuel ? `<span>${esc(fuelName(d.fuel))}</span>` : ""}${d.gearbox ? `<span>${esc(gearName(d.gearbox))}</span>` : ""}${d.location ? `<span>📍 ${esc(d.location)}</span>` : ""}</div>
+      <div class="pricerow"><span class="price">${fmt(d.price)} <small>Kč</small></span><span class="mkt">${esc(t("legendMarket"))} <span class="num">${fmt(d.market)}</span></span></div>
+      ${meterHtml(d.price, d.market)}
+      <div class="gain">${gainHtml(d)}${liqDot(d)}</div>
+      ${chips ? `<div class="chips">${chips}</div>` : ""}`;
+    return cardShell(d, media(d, badges), body);
+  }
+
+  function cardDe(d) {
+    const disc = d.discount_de != null && d.discount_de > 0 ? `<span class="badge off">−${Math.round(d.discount_de * 100)} % DE</span>` : "";
+    const badges = [disc, freshNew(d) ? `<span class="badge new">NEW</span>` : "", `<span class="badge src">AutoScout24</span>`].join("");
+    const chips = [
+      ...(d.why || []).map((w) => `<span class="chip ${w.startsWith("выгодно") ? "good" : "hot"}">${esc(t(w.startsWith("выгодно") ? "whyImport" : "whyCheap"))}</span>`),
+      d.private ? `<span class="chip good">${esc(t("private"))}</span>` : "",
+      d.price_label && PL[d.price_label] && d.price_label !== "fair-price" ? `<span class="chip ${d.price_label === "toolow-price" ? "warn" : ""}">${esc(t(PL[d.price_label]))}</span>` : "",
+      ...(d.defects || []).filter((x) => x.sev === "serious").map((x) => `<span class="chip warn">⚠ ${esc(defectName(x.code))}</span>`),
+    ].join("");
+    const body = `
+      <div class="row1">${plate("D", d.year)}<h3 class="title" lang="de">${esc(d.title)}</h3></div>
+      <div class="specs"><span><b>${fmt(d.km)}</b> ${esc(t("km"))}</span>${d.fuel ? `<span>${esc(fuelName(d.fuel))}</span>` : ""}${d.gearbox ? `<span>${esc(gearName(d.gearbox))}</span>` : ""}${d.power_kw ? `<span><b>${esc(d.power_kw)}</b> kW</span>` : ""}</div>
+      <div class="pricerow"><span class="price">${fmt(d.price_eur)} <small>€</small></span><span class="mkt">${esc(t("deLandedShort", { t: fmt(d.landed) }))}</span></div>
+      ${d.market ? meterHtml(d.landed, d.market) : ""}
+      <div class="gain">${gainHtml(d)}${d.market ? `<span class="dot">${esc(t("legendMarket"))} CZ <span class="num">${fmt(d.market)}</span></span>` : ""}</div>
+      ${chips ? `<div class="chips">${chips}</div>` : ""}`;
+    return cardShell(d, media(d, badges), body);
+  }
+
+  function auPriceLine(d) {
+    if (d.currency === "EUR") return `<span class="price">${fmt(d.current_eur)} <small>€</small></span><span class="mkt">${esc(t("auBids", { n: d.bids || 0 }))}</span>`;
+    const cur = d.current_price;
+    return `<span class="price">${fmt(cur || d.start_price)} <small>Kč</small></span><span class="mkt">${esc(t(cur ? "auCurrent" : "auStart"))}</span>`;
+  }
+  const maxBid = (d) => d.max_bid_eur != null ? `${fmt(d.max_bid_eur)} € <small>(≈${fmt(d.max_bid)} Kč)</small>` : `${fmt(d.max_bid)} Kč`;
+  function cardAu(d) {
+    const tm = timing(d);
+    const badges = [
+      d.good ? `<span class="badge off">${sign(d.profit_typical)} Kč</span>` : "",
+      d.problem ? `<span class="badge bad">${esc(t("auProblem"))}</span>` : "",
+      tm.text ? `<span class="badge time" data-timing="${esc(d._id)}">⏱ ${esc(tm.text)}</span>` : "",
+      `<span class="badge src">${d.source === "zoll" ? "🇩🇪 Zoll" : "🇨🇿 Dražba"}</span>`,
+    ].join("");
+    const crit = (d.defects || []).filter((x) => x.sev === "critical").slice(0, 2).map((x) => `<span class="chip bad">⛔ ${esc(defectName(x.code))}</span>`);
+    const ser = (d.defects || []).filter((x) => x.sev === "serious").slice(0, 2).map((x) => `<span class="chip warn">⚠ ${esc(defectName(x.code))}</span>`);
+    const chips = [...crit, ...ser, d.estimated_price ? `<span class="chip">${esc(t("auEstimate"))} ${fmt(d.estimated_price)} Kč</span>` : ""].join("");
+    const body = `
+      <div class="row1">${plate(d.country === "DE" ? "D" : "CZ", d.year)}<h3 class="title" lang="${d.country === "DE" ? "de" : "cs"}">${esc(d.title)}</h3></div>
+      <div class="specs">${d.km ? `<span><b>${fmt(d.km)}</b> ${esc(t("km"))}</span>` : ""}${d.fuel ? `<span>${esc(fuelName(d.fuel))}</span>` : ""}${d.location ? `<span>📍 ${esc(d.location)}</span>` : ""}</div>
+      <div class="pricerow">${auPriceLine(d)}</div>
+      ${d.max_bid != null ? `<div class="gain"><span>${esc(t("auMaxBid"))}</span><span class="p num ${d.max_bid <= 0 ? "neg" : ""}">${maxBid(d)}</span></div>` : ""}
+      ${chips ? `<div class="chips">${chips}</div>` : ""}`;
+    return cardShell(d, media(d, badges), body);
+  }
+  const cardFor = (d) => d.section === "de" ? cardDe(d) : d.section === "au" ? cardAu(d) : cardCz(d);
+
+  // ---------------------------------------------------------------- dialog (the full dossier)
+  function gallery(d) {
+    const ph = photosOf(d, true), small = photosOf(d, false), i = photoIdx(d, ph.length), id = esc(d._id);
+    if (!ph.length) return "";
+    return `<div class="gal"><div class="gal-main" data-swipe="${id}">${imgTag(ph[i], small[i])}
+        ${ph.length > 1 ? `<button class="nav prev" data-ph="-1" data-id="${id}" aria-label="‹">‹</button><button class="nav next" data-ph="1" data-id="${id}" aria-label="›">›</button>` : ""}
+        <span class="count">${esc(t("photoOf", { i: i + 1, n: ph.length }))}</span></div>
+      ${ph.length > 1 ? `<div class="thumbs">${small.map((s, k) => `<button data-phi="${k}" data-id="${id}" aria-current="${k === i}" aria-label="${k + 1}"><img src="${esc(s)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join("")}</div>` : ""}</div>`;
+  }
+  function factsLine(d) {
+    return `<div class="specs">${[
+      d.km ? `<span><b>${fmt(d.km)}</b> ${esc(t("km"))}</span>` : "",
+      d.km_per_year ? `<span><b>${fmt(d.km_per_year)}</b> ${esc(t("kmYear"))}</span>` : "",
+      d.engine ? `<span>${esc(t("engine"))} <b>${esc(d.engine)}</b></span>` : "",
+      d.power_kw ? `<span><b>${esc(d.power_kw)}</b> kW</span>` : "",
+      d.fuel ? `<span>${esc(fuelName(d.fuel))}</span>` : "", d.gearbox ? `<span>${esc(gearName(d.gearbox))}</span>` : "",
+      d.location ? `<span>📍 ${esc(d.location)}</span>` : "",
+      d.created ? `<span>${esc(t("listed"))} <b>${esc(d.created.slice(0, 10))}</b></span>` : "",
+      d.first_found_at ? `<span>${esc(t("foundAt"))} <b>${esc(d.first_found_at)}</b></span>` : "",
+    ].join("")}</div>`;
+  }
+  function descBlock(d) {
+    return d.description ? `<div><div class="ss-k">${esc(t("descTitle"))}</div><div class="desc" lang="${d.country === "DE" ? "de" : "cs"}">${esc(d.description)}</div></div>` : "";
+  }
+
+  function detailCz(d) {
+    const st = statusOf(d), id = esc(d._id);
+    const sellerName = d.seller && d.seller !== "частник" ? ": " + esc(d.seller) : "";
+    const chips = [
+      `<span class="chip src">${d.source === "sauto" ? "Sauto.cz" : "Bazoš.cz"}</span>`,
+      `<span class="chip ${d.private ? "good" : ""}">${d.private ? esc(t("private")) : esc(t("dealer")) + sellerName}</span>`,
+      ...(d.hot || []).map(hotChip),
+      ...(d.warnings || []).map((w) => `<span class="chip warn">⚠ ${esc(warnText(w))}</span>`),
+      d.crashed_in_past ? `<span class="chip bad">${esc(t("crashed"))}</span>` : "",
+      (d.comps < 10 || /^модель|топливо не указано/.test(d.comps_basis || "")) ? `<span class="chip">${esc(t("approx"))}</span>` : "",
+      st === "archived" ? `<span class="chip bad">${esc(t("gone"))}</span>` : "",
+      cheaperBy(d) ? `<span class="chip good">${esc(t("cheaper", { p: fmt(d.price_history[0][1]) }))}</span>` : "",
+      d.service_book ? `<span class="chip">${esc(t("serviceBook"))}</span>` : "",
+      d.cebia_report ? `<span class="chip good">${esc(t("cebia"))}</span>` : "",
+      d.km_per_year < 12000 ? `<span class="chip good">${esc(t("lowKm"))}</span>` : "",
+    ].join("");
+    const msg = state.openMsg.has(d._id) ? `<div class="msg"><div class="msg-head"><span>${esc(t("msgHead"))} <b class="num">${fmt(d.offer)} Kč</b></span><button class="btn" data-copy="${id}">${esc(t("copy"))}</button></div><span id="m-${id}" lang="cs">${esc(d.message_cz)}</span></div>` : "";
+    const main = `${gallery(d)}<h3 class="dlg-title" lang="cs">${plate("CZ", d.year)} ${esc(d.title)}</h3>${factsLine(d)}
+      <div class="chips">${chips}</div>${sellerBlock(d)}${aiBlock(d)}${vinRow(d)}${descBlock(d)}`;
+    const side = `<div class="tagbox">
+        <div class="price">${fmt(d.price)} <small>Kč</small></div>
+        <span class="disc">${esc(t("offMarket", { p: Math.round(d.discount * 100) }))}</span>
+        ${meterHtml(d.price, d.market)}
+        <div class="legend"><span>${esc(t("legendPrice"))}</span><span>${esc(t("legendMarket"))}</span></div>
+        <div class="mkt">${esc(t("marketLine", { m: fmt(d.market), n: d.comps, b: basisText(d.comps_basis) }))}</div>
+        ${resaleBlock(d)}
+        <div class="score">${esc(t("score"))} <span class="num">${esc(d.score)}</span></div>
+      </div>
+      <div class="acts"><a class="btn primary" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t("open"))} ↗</a>
+        <button class="btn" data-msg="${id}" aria-expanded="${state.openMsg.has(d._id)}">${esc(t("msgBtn"))}</button><span class="spacer"></span>${statusBtns(d)}</div>
+      ${msg}`;
+    return [main, side];
+  }
+
+  function detailDe(d) {
+    const m = state.meta.de || {};
+    const chips = [
+      `<span class="chip src">AutoScout24</span>`,
+      `<span class="chip ${d.private ? "good" : ""}">${d.private ? esc(t("private")) : esc(t("dealer")) + (d.seller ? ": " + esc(d.seller) : "")}</span>`,
+      ...(d.why || []).map((w) => `<span class="chip ${w.startsWith("выгодно") ? "good" : "hot"}">${esc(t(w.startsWith("выгодно") ? "whyImport" : "whyCheap"))}</span>`),
+      d.price_label && PL[d.price_label] ? `<span class="chip ${d.price_label === "toolow-price" ? "warn" : ""}">${esc(t(PL[d.price_label]))}</span>` : "",
+      ...(d.warnings || []).map((w) => `<span class="chip warn">⚠ ${esc(w === "подозрительно малый пробег — проверить по VIN" ? t("wLowKm") : w)}</span>`),
+    ].join("");
+    const rate = m.eur_czk || 25, imp = m.import_costs ?? 15000;
+    const main = `${gallery(d)}<h3 class="dlg-title" lang="de">${plate("D", d.year)} ${esc(d.title)}</h3>${factsLine(d)}
+      <div class="chips">${chips}</div>${sellerBlock(d, true)}<div class="note info">${esc(t("deNoDesc"))}</div>`;
+    const side = `<div class="tagbox">
+        <div class="rs-k">${esc(t("dePrice"))}</div>
+        <div class="price">${fmt(d.price_eur)} <small>€</small></div>
+        ${d.discount_de != null ? `<span class="disc">${esc(t("deOff", { p: Math.round(d.discount_de * 100) }))}</span>` : ""}
+        <div class="mkt">${d.market_de ? esc(t("deMarket", { m: fmt(d.market_de), n: d.comps_de, b: basisText(d.comps_de_basis) })) : esc(t("deNoMarket"))}</div>
+        <div class="mkt">${esc(t("cLanded", { p: fmt(d.price_eur), r: String(rate).replace(".", ","), c: fmt(imp), t: fmt(d.landed) }))}</div>
+        ${d.market ? `${meterHtml(d.landed, d.market)}<div class="mkt">${esc(t("czMarket", { m: fmt(d.market), n: d.comps, b: basisText(d.comps_basis) }))}</div>` : ""}
+        ${resaleBlock(d)}
+        <div class="score">${esc(t("score"))} <span class="num">${esc(d.score)}</span></div>
+      </div>
+      <div class="acts"><a class="btn primary" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t("openDe"))} ↗</a><span class="spacer"></span>${statusBtns(d)}</div>`;
+    return [main, side];
+  }
+
+  function detailAu(d) {
+    const m = state.meta.au || {};
+    const tm = timing(d);
+    const rate = m.eur_czk || 25, imp = m.import_costs ?? 15000;
+    const when = [d.starts_at ? d.starts_at : "", d.ends_at ? "→ " + d.ends_at : ""].filter(Boolean).join(" ");
+    const kv = [
+      [t("auWhen"), `${esc(when || "—")}${tm.text ? ` · <b class="cd" data-timing="${esc(d._id)}">${esc(tm.text)}</b>` : ""}`],
+      d.location ? [t("auWhere"), esc(d.location)] : null,
+      d.organizer ? [t("auOrganizer"), esc(d.organizer)] : null,
+      d.deposit ? [t("auDeposit"), `${fmt(d.deposit)} Kč`] : null,
+      d.estimated_price ? [t("auEstimate"), `${fmt(d.estimated_price)} Kč`] : null,
+    ].filter(Boolean);
+    const chips = [
+      `<span class="chip src">${d.source === "zoll" ? "Zoll-Auktion" : "Portál dražeb"}</span>`,
+      d.online != null ? `<span class="chip">${esc(t(d.online ? "auOnline" : "auOnsite"))}</span>` : "",
+      d.repeated ? `<span class="chip">${esc(t("repeated"))}</span>` : "",
+      d.voluntary ? `<span class="chip">${esc(t("voluntary"))}</span>` : "",
+    ].join("");
+    const main = `${gallery(d)}<h3 class="dlg-title" lang="${d.country === "DE" ? "de" : "cs"}">${plate(d.country === "DE" ? "D" : "CZ", d.year)} ${esc(d.title)}</h3>${factsLine(d)}
+      <div class="chips">${chips}</div>${sellerBlock(d, true)}${vinRow(d)}${descBlock(d)}`;
+    const priceTxt = d.currency === "EUR"
+      ? `<div class="rs-k">${esc(t("auCurrent"))} · ${esc(t("auBids", { n: d.bids || 0 }))}</div><div class="price">${fmt(d.current_eur)} <small>€</small></div>
+         ${d.price_czk ? `<div class="mkt">${esc(t("auWithImport", { p: fmt(d.current_eur), r: String(rate).replace(".", ","), c: fmt(imp), t: fmt(d.price_czk) }))}</div>` : ""}`
+      : `<div class="rs-k">${esc(t(d.current_price ? "auCurrent" : "auStart"))}</div><div class="price">${fmt(d.current_price || d.start_price)} <small>Kč</small></div>`;
+    const side = `<div class="tagbox">${priceTxt}
+        <dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>
+        ${d.max_bid != null ? `<div class="bid"><span>${esc(t("auMaxBid"))}</span><span class="v">${maxBid(d)}</span><span class="n">${esc(t("auMaxBidNote", { p: fmt(profitMin()) }))}</span></div>` : ""}
+        ${d.market ? `<div class="mkt">${esc(t("marketLine", { m: fmt(d.market), n: d.comps, b: basisText(d.comps_basis) }))}</div>
+          ${d.profit_typical != null ? `<div class="gain"><span>${esc(t("auPotential"))}</span>${gainHtml(d)}</div>` : ""}${resaleBlock(d)}`
+          : `<div class="mkt">${esc(t("auNoEstimate"))}</div>`}
+      </div>
+      <div class="acts"><a class="btn primary" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t("openAu"))} ↗</a><span class="spacer"></span>${statusBtns(d)}</div>`;
+    return [main, side];
+  }
+
+  const findItem = (id) => { for (const s of SECTIONS) { const d = state.data[s].find((x) => x._id === id); if (d) return d; } return null; };
+  function renderDialog() {
+    const d = state.dialogId && findItem(state.dialogId);
+    if (!d) { if ($("dlg").open) $("dlg").close(); return; }
+    const [main, side] = d.section === "de" ? detailDe(d) : d.section === "au" ? detailAu(d) : detailCz(d);
+    const list = visible(d.section), i = list.findIndex((x) => x._id === d._id);
+    $("dlg-in").innerHTML = `<div class="dlg-head"><h2 id="dlg-h">${esc(d.model || d.title)}</h2>
+        <button class="btn small" data-nav="-1" ${i <= 0 ? "disabled" : ""} aria-label="${esc(t("prevCar"))}">←</button>
+        <button class="btn small" data-nav="1" ${i < 0 || i >= list.length - 1 ? "disabled" : ""} aria-label="${esc(t("nextCar"))}">→</button>
+        <button class="btn small" data-close="1" aria-label="${esc(t("close"))}">✕</button></div>
+      <div class="dlg-body"><div class="dlg-main">${main}</div><div class="dlg-side">${side}</div></div>`;
+  }
+  function openDetail(id) {
+    state.dialogId = id;
+    renderDialog();
+    const dlg = $("dlg");
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+    dlg.querySelector(".dlg-body")?.scrollTo(0, 0);
+  }
+  $("dlg").addEventListener("close", () => { state.dialogId = null; });
+  $("dlg").addEventListener("click", (e) => { if (e.target === $("dlg")) $("dlg").close(); });
+
+  // ---------------------------------------------------------------- page
+  function renderSections() {
+    const counts = { cz: state.data.cz.filter(active).length, de: state.data.de.filter(active).length, au: sectionItems("au").filter(active).length };
+    const ic = { cz: `<span class="ic cz" aria-hidden="true"></span>`, de: `<span class="ic de" aria-hidden="true"></span>`, au: `<span class="ic au" aria-hidden="true">🔨</span>` };
+    const nm = { cz: ["secCz", "secCzSub"], de: ["secDe", "secDeSub"], au: ["secAu", "secAuSub"] };
+    $("sections").innerHTML = SECTIONS.map((s) => `<button class="sec" data-section="${s}" aria-pressed="${state.section === s}">${ic[s]}
+      <span class="nm">${esc(t(nm[s][0]))}</span><span class="ct num">${state.loaded ? fmt(counts[s]) : "…"}</span><span class="sb">${esc(t(nm[s][1]))}</span></button>`).join("");
+    $("secnote").textContent = t({ cz: "noteCz", de: "noteDe", au: "noteAu" }[state.section]);
+  }
+
+  function kpi(k, v, sub, accent) { return `<div class="kpi"><span class="k">${esc(k)}</span><span class="v ${accent ? "accent" : ""}">${v}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</div>`; }
+  function renderRun() {
+    const s = state.section;
+    let html = "";
+    if (s === "cz") {
+      const m = czMeta();
+      const dropped = (m.rejected_by_description || 0) + ((m.ai && m.ai.rejected) || 0);
+      html = kpi(t("lastRun"), esc(m.run_at || "—"), ago(m.run_at))
+        + kpi(t("checked"), fmt(m.listings_checked), dropped ? t("rejectedSub", { n: fmt(dropped) }) : "")
+        + kpi(t("compsCount"), fmt(m.comparables), m.sold_tracked != null ? t("soldTracked", { n: fmt(m.sold_tracked) }) : "")
+        + kpi(t("liveCount"), fmt(state.data.cz.filter(active).length), "", true);
+    } else if (s === "de") {
+      const m = state.meta.de || {};
+      html = kpi(t("lastRun"), esc(m.run_at || "—"), ago(m.run_at))
+        + kpi(t("kDeChecked"), fmt(m.checked), m.rejected ? t("kDeRejected", { n: fmt(m.rejected) }) : "")
+        + kpi(t("kDeDeals"), fmt(state.data.de.filter(active).length), "", true)
+        + kpi(t("kDeRate"), esc(t("kDeRateV", { r: String(m.eur_czk || 25).replace(".", ","), c: fmt(m.import_costs ?? 15000) })), "");
+    } else {
+      const m = state.meta.au || {}, xs = sectionItems("au");
+      html = kpi(t("lastRun"), esc(m.run_at || "—"), ago(m.run_at))
+        + kpi(t("kAuLots"), fmt(xs.length), t("kAuLotsSub", { cz: xs.filter((d) => d.source === "portaldrazeb").length, de: xs.filter((d) => d.source === "zoll").length }))
+        + kpi(t("kAuPriced"), fmt(xs.filter((d) => d.market).length), "")
+        + kpi(t("kAuGood"), fmt(xs.filter((d) => d.good && active(d)).length), "", true);
+    }
+    $("run").innerHTML = html;
+  }
+
+  function renderControls() {
+    const s = state.section, f = F(), items = sectionItems(s);
+    $("tabs").innerHTML = TABS[s].map((tab) => `<button class="tab" data-tab="${tab}" aria-pressed="${f.tab === tab}">${esc(tabLabel(s, tab))}<span class="c">${items.filter((d) => inTab(s, d, tab)).length}</span></button>`).join("");
+    if (s === "au") {
+      const srcs = [["", t("auAllSources")], ["portaldrazeb", t("auPd")], ["zoll", t("auZoll")]];
+      $("f-model").innerHTML = srcs.map(([v, l]) => `<option value="${v}" ${v === f.model ? "selected" : ""}>${esc(l)}</option>`).join("");
+    } else {
+      const models = [...new Set(items.map((d) => d.model))].sort();
+      $("f-model").innerHTML = `<option value="">${esc(t("allModels"))}</option>` + models.map((m) => `<option ${m === f.model ? "selected" : ""}>${esc(m)}</option>`).join("");
+    }
+    $("f-seller").hidden = s === "au";
+    $("f-seller").innerHTML = [["", "allSellers"], ["private", "privateOnly"], ["dealer", "dealerOnly"]].map(([v, k]) => `<option value="${v}">${esc(t(k))}</option>`).join("");
+    $("f-seller").value = f.seller;
+    $("f-sort").innerHTML = SORTS[s].map((k) => `<option value="${k}">${esc(t(SORT_LABEL[k]))}</option>`).join("");
+    $("f-sort").value = SORTS[s].includes(f.sort) ? f.sort : SORTS[s][0];
+    $("f-hot-l").hidden = s === "de";
+    $("f-hot-t").textContent = t(s === "au" ? "auHideProblems" : "hotOnly");
+    $("f-hot").checked = !!f.hot;
+    if ($("f-q").value !== f.q) $("f-q").value = f.q;
+    ["f-model", "f-seller", "f-sort"].forEach((id) => $(id).setAttribute("aria-label", $(id).options[$(id).selectedIndex]?.text || ""));
+    $("calc").hidden = s === "au";
+  }
+
+  function render() {
+    renderSections(); renderRun(); renderControls();
+    const s = state.section, f = F();
+    if (!state.loaded) return;
+    const xs = visible();
+    const costs = czMeta().resale_costs || 6000;
+    const tabNote = s === "cz" && f.tab === "profitable" ? `<div class="note">${esc(t("profitNote", { p: fmt(profitMin()), c: fmt(costs) }))}</div>`
+      : s === "cz" && f.tab === "urgent" ? `<div class="note">${esc(t("urgentNote"))}</div>` : "";
+    $("found").textContent = t("shown", { n: xs.length });
+    $("list").innerHTML = tabNote + (xs.length ? xs.map(cardFor).join("")
+      : `<div class="empty">${esc(t(sectionItems(s).length ? "emptyTab" : "emptyAll"))}</div>`);
+    if (state.dialogId) {
+      const body = $("dlg").querySelector(".dlg-body"), top = body ? body.scrollTop : 0;
+      renderDialog();
+      const nb = $("dlg").querySelector(".dlg-body"); if (nb) nb.scrollTop = top;
+    }
+  }
+  function rerenderItem(id) {
+    const d = findItem(id);
+    if (!d) return;
+    const el = $("list").querySelector(`.card[data-open="${CSS.escape(id)}"]`);
+    if (el) el.outerHTML = cardFor(d);
+    if (state.dialogId === id) {
+      const body = $("dlg").querySelector(".dlg-body"), top = body ? body.scrollTop : 0;
+      renderDialog();
+      const nb = $("dlg").querySelector(".dlg-body"); if (nb) nb.scrollTop = top;
+    }
+  }
+  function stepPhoto(id, delta, absolute) {
+    const d = findItem(id); if (!d) return;
+    const n = photosOf(d).length; if (n < 2) return;
+    const i = absolute != null ? absolute : ((state.photo.get(id) || 0) + delta + n) % n;
+    state.photo.set(id, i);
+    rerenderItem(id);
+  }
+
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button");
+    if (!b) {
+      const c = e.target.closest(".card[data-open]");
+      if (c && !e.target.closest("a")) openDetail(c.dataset.open);
+      return;
+    }
+    if (b.dataset.lang) {
+      lang = b.dataset.lang; store.set("ah-lang", lang); applyStatic(); render();
+      if (!$("calc-body").hidden) renderCalc();
+      document.dispatchEvent(new CustomEvent("ah-lang", { detail: lang }));
+    }
+    else if (b.dataset.section) { state.section = b.dataset.section; saveUi(); render(); }
+    else if (b.dataset.tab) { F().tab = b.dataset.tab; saveUi(); render(); }
+    else if (b.dataset.ph) { e.stopPropagation(); stepPhoto(b.dataset.id, +b.dataset.ph); }
+    else if (b.dataset.phi) { stepPhoto(b.dataset.id, 0, +b.dataset.phi); }
+    else if (b.dataset.open) { openDetail(b.dataset.open); }
+    else if (b.dataset.nav) {
+      const d = findItem(state.dialogId); if (!d) return;
+      const list = visible(d.section), i = list.findIndex((x) => x._id === d._id), nx = list[i + +b.dataset.nav];
+      if (nx) openDetail(nx._id);
+    }
+    else if (b.dataset.close) { $("dlg").close(); }
+    else if (b.dataset.msg) { const id = b.dataset.msg; state.openMsg.has(id) ? state.openMsg.delete(id) : state.openMsg.add(id); rerenderItem(id); }
+    else if (b.dataset.copy || b.dataset.copyvin) {
+      const el = b.dataset.copy ? $("m-" + b.dataset.copy) : $("v-" + b.dataset.copyvin);
+      try { await navigator.clipboard.writeText(el.textContent); toast(t("copied")); }
+      catch (err) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(t("selectManual")); }
+    } else if (b.dataset.set) {
+      e.stopPropagation();
+      const id = b.dataset.id;
+      if (local[id] === b.dataset.set) delete local[id]; else local[id] = b.dataset.set;
+      store.set("ah-status", local);
+      if (state.dialogId) { renderSections(); renderRun(); renderControls(); rerenderItem(id); } else render();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    const c = e.target.closest && e.target.closest(".card[data-open]");
+    if (c && (e.key === "Enter" || e.key === " ") && e.target === c) { e.preventDefault(); openDetail(c.dataset.open); }
+    if ($("dlg").open && state.dialogId && !/input|textarea|select/i.test(e.target.tagName)) {
+      if (e.key === "ArrowRight") stepPhoto(state.dialogId, 1);
+      if (e.key === "ArrowLeft") stepPhoto(state.dialogId, -1);
+    }
+  });
+  // Swipe through photos on a card or in the dialog.
+  let swipe = null;
+  document.addEventListener("pointerdown", (e) => { const m = e.target.closest("[data-swipe]"); swipe = m ? { id: m.dataset.swipe, x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener("pointerup", (e) => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, id = swipe.id;
+    swipe = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+      stepPhoto(id, dx < 0 ? 1 : -1);
+      const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener("click", stop, { capture: true }), 50);
+    }
+  });
+  $("f-model").addEventListener("change", (e) => { F().model = e.target.value; saveUi(); render(); });
+  $("f-seller").addEventListener("change", (e) => { F().seller = e.target.value; saveUi(); render(); });
+  $("f-sort").addEventListener("change", (e) => { F().sort = e.target.value; saveUi(); render(); });
+  $("f-hot").addEventListener("change", (e) => { F().hot = e.target.checked; saveUi(); render(); });
+  let qTimer = null;
+  $("f-q").addEventListener("input", (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { F().q = e.target.value.trim(); saveUi(); render(); }, 180); });
+  // Auction countdowns tick without re-rendering the list.
+  setInterval(() => {
+    document.querySelectorAll("[data-timing]").forEach((el) => {
+      const d = findItem(el.dataset.timing); if (!d) return;
+      const tm = timing(d); el.textContent = (el.classList.contains("badge") ? "⏱ " : "") + tm.text;
+    });
+  }, 30000);
+
+  // Where the data comes from: the public files while no Firebase is configured (firebase-config.js),
+  // otherwise Firestore after sign-in — auth.js hands over the source with window.ahStart().
+  const getFile = (name, every) => fetch(`data/${name}?t=${Math.floor(Date.now() / every)}`, { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const publicSource = {
+    meta: () => getFile("meta.json", 60000).catch(() => null),
+    deals: () => getFile("deals.json", 60000).then((d) => d.deals || []),
+    market: () => getFile("market.json", 3600000).catch(() => null),
+    germany: () => getFile("germany.json", 60000).catch(() => null),
+    auctions: () => getFile("auctions.json", 60000).catch(() => null),
+  };
+  let source = window.FIREBASE_CONFIG ? null : publicSource;
+
+  async function load() {
+    if (!source) return;
+    try {
+      const [deals, meta, de, au] = await Promise.all([source.deals(), source.meta(),
+        source.germany ? source.germany().catch(() => null) : null, source.auctions ? source.auctions().catch(() => null) : null]);
+      state.meta.cz = meta;
+      state.data.cz = (deals || []).map((d) => ({ ...d, _id: d.id, section: "cz" }));
+      state.meta.de = de ? de.stats || null : null;
+      state.data.de = ((de && de.deals) || []).map((d) => ({ ...d, _id: d.id, section: "de" }));
+      state.meta.au = au ? au.stats || null : null;
+      state.data.au = ((au && au.lots) || []).map((d) => ({ ...d, _id: d.id, section: "au" }));
+      state.loaded = true;
+      if (meta && meta.telegram_url) { const a = $("tg"); a.href = meta.telegram_url; a.hidden = false; }
+      note("");
+      render();
+    } catch (err) {
+      if (!state.loaded) { note("loadError"); $("list").innerHTML = `<div class="empty">${esc(t("noData"))}</div>`; }
+    }
+  }
+
+  // ---------------------------------------------------------------- calculator ("check a car")
+  let market = null, marketLoad = null;
+  const C = {};
+  const normText = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ /g, " ").toLowerCase().replace(/\s+/g, " ");
+  const alnum = (s) => normText(s).replace(/[^a-z0-9]/g, "");
+  const quantile = (vals, q) => {
+    const v = [...vals].sort((a, b) => a - b); if (!v.length) return null;
+    const i = (v.length - 1) * q, lo = Math.floor(i), hi = Math.min(lo + 1, v.length - 1);
+    return v[lo] + (v[hi] - v[lo]) * (i - lo);
+  };
+  const genOf = (y, bounds) => [bounds.filter((b) => y >= b).length, bounds.includes(y)];
+  const TIERS = [
+    ["двигатель", 1, (k) => Math.max(25000, 0.2 * k), 1, 1, 1], ["топливо+КПП", 1, (k) => Math.max(25000, 0.2 * k), 1, 1, 0],
+    ["топливо", 1, (k) => Math.max(35000, 0.3 * k), 1, 0, 0], ["модель", 2, (k) => Math.max(50000, 0.4 * k), 1, 0, 0],
+  ];
+  const NEED_MARKET = { "двигатель": 6, "топливо+КПП": 8, "топливо": 10, "модель": 12 };
+  const NEED5 = { "двигатель": 5, "топливо+КПП": 5, "топливо": 5, "модель": 5 };
+
+  function selectComps(row, pool, bounds, need) {
+    const y = row.year, k = row.km;
+    const [gen, amb] = genOf(y, bounds);
+    const years = amb ? [y - 2, y - 1] : null;
+    const sameGen = (c) => { if (years) return years.includes(c.year); const [cg, ca] = genOf(c.year, bounds); return cg === gen && !ca; };
+    for (const [label, dy, kmw, sf, sg, se] of TIERS) {
+      if (se && !row.engine) continue;
+      const dk = kmw(k);
+      const comps = pool.filter((c) => sameGen(c) && (years || Math.abs(c.year - y) <= dy) && Math.abs(c.km - k) <= dk
+        && (!sf || !row.fuel || c.fuel === row.fuel) && (!sg || !row.gearbox || c.gearbox === row.gearbox)
+        && (!se || c.engine === row.engine) && c.perf === row.perf);
+      if (comps.length >= (need[label] || 99)) {
+        const yr = years ? `${years[0]}–${years[1]}` : `${y - dy}–${y + dy}`;
+        return { comps, basis: `${label}, ${yr}, ±${Math.floor(dk / 1000)} тыс. км` };
+      }
+    }
+    return null;
+  }
+  function withFuelFallback(row, fn) {
+    if (row.fuel) return fn(row);
+    const found = ["b", "n", "h"].map((f) => fn({ ...row, fuel: f })).filter(Boolean);
+    if (!found.length) return null;
+    const best = found.reduce((a, b) => (b.first < a.first ? b : a));
+    return { ...best, basis: best.basis + ", топливо не указано" };
+  }
+  const decode = (r, sold) => ({ year: 2000 + r[0], km: r[1] * 1000, fuel: r[2] || null, gearbox: r[3] || null, engine: r[4] || null, perf: !!r[5],
+    ...(sold ? { price: r[6] * 100, days: r[7] } : { private: !!r[6], price: r[7] * 100 }) });
+
+  function estimate(row) {
+    const m = market.models.find((x) => x.name === row.model);
+    const bounds = m ? m.generations : [];
+    const pool = (market.comps[row.model] || []).map((r) => decode(r, false));
+    // The ad itself may be in the data (Sauto, Bazoš): compare it with the others, not with itself.
+    const self = pool.findIndex((c) => c.year === row.year && Math.abs(c.km - row.km) <= 500 && Math.abs(c.price - row.price) <= 100);
+    if (self >= 0) pool.splice(self, 1);
+    const mk = withFuelFallback(row, (r) => {
+      const got = selectComps(r, pool, bounds, NEED_MARKET);
+      if (!got) return null;
+      const v = quantile(got.comps.map((c) => c.price), 0.5);
+      return { first: v, market: v, n: got.comps.length, basis: got.basis };
+    });
+    if (!mk) return null;
+    const cfg = market.cfg;
+    const sane = (c) => c.price >= 0.5 * mk.market && c.price <= 1.6 * mk.market;  // not parts cars or typos
+    const sold = (market.sold[row.model] || []).map((r) => decode(r, true)).filter((c) => c.days <= cfg.sold_max_days && sane(c));
+    const privatePool = pool.filter((c) => c.private && sane(c));
+    const tiers = (src, haggle) => (r) => {
+      const got = selectComps(r, src, bounds, NEED5);
+      if (!got) return null;
+      const p = got.comps.map((c) => c.price);
+      const asks = [quantile(p, 0.25), quantile(p, 0.5), quantile(p, 0.75)];
+      return { first: asks[0], asks, haggle, n: got.comps.length, basis: got.basis };
+    };
+    let kind = "sold", rs = withFuelFallback(row, tiers(sold, [0.97, 0.97, 0.97]));
+    if (!rs) { kind = "private"; rs = withFuelFallback(row, tiers(privatePool, [0.97, 0.95, 0.95])); }
+    let asks, haggle, n = 0;
+    if (rs) {
+      ({ asks, haggle, n } = rs);
+      asks = asks.map((a, i) => Math.min(a, mk.market * cfg.resale_caps[i]));
+      if (n < 8) asks = asks.map((a) => a * 0.97);
+    } else {
+      kind = "estimate"; haggle = [0.95, 0.95, 0.95];
+      asks = [mk.market * 0.86 / 0.95, mk.market * 0.92 / 0.95, mk.market];
+    }
+    asks[1] = Math.max(asks[1], asks[0]); asks[2] = Math.max(asks[2], asks[1]);
+    const gets = asks.map((a, i) => a * haggle[i]);
+    const r100 = (v) => Math.round(v / 100) * 100;
+    const costs = cfg.resale_costs;
+    const d = {
+      market: Math.round(mk.market), comps: mk.n, comps_basis: mk.basis, discount: 1 - row.price / mk.market,
+      resale_basis: kind, resale_n: n, resale_conf: kind === "estimate" || n < 8 ? "low" : "ok", liquidity: liquidityOf(row, bounds),
+    };
+    ["quick", "typical", "max"].forEach((tier, i) => {
+      d["list_" + tier] = r100(asks[i]); d["resale_" + tier] = r100(gets[i]); d["profit_" + tier] = r100(gets[i] - row.price - costs);
+    });
+    return d;
+  }
+  function liquidityOf(row, bounds) {
+    const L = market.liquidity, overall = market.liquidity_overall || {};
+    const [g, amb] = genOf(row.year, bounds);
+    const hit = (!amb && L[`${row.model}|${g}`]) || L[`${row.model}|`];
+    let ratio, out;
+    if (hit) { ratio = overall.sold_median ? hit.days_typical / overall.sold_median : null; out = { ...hit }; }
+    else { const a = L[`${row.model}|age`]; if (!a) return { label: "unknown" }; ratio = a.ratio; out = { basis: "age", n: a.n }; }
+    out.label = ratio == null ? "unknown" : ratio <= 0.8 ? "fast" : ratio >= 1.25 ? "slow" : "medium";
+    return out;
+  }
+
+  function parseAd(text) {
+    const t = normText(text), out = {};
+    const a = t.replace(/[^a-z0-9]/g, "");
+    let best = null;
+    for (const m of market.models) { const tok = alnum(m.token); if (a.includes(tok) && (!best || tok.length > best.tok.length)) best = { name: m.name, tok }; }
+    if (best) out.model = best.name;
+    const now = new Date().getFullYear();
+    let ym = /(?:r\.?\s?v\.?|rok(?: vyroby)?|vyroba|vyrobeno|registrace|1\.\s?reg\w*|uvedeni do provozu|model|\bez\b|erstzulassung|baujahr)\s*:?\s*(?:\d{1,2}\s*[\/.]\s*)?((?:19|20)\d{2})/.exec(t);
+    if (ym && +ym[1] >= 1995 && +ym[1] <= now) out.year = +ym[1];
+    else {
+      const ys = [];
+      for (const m of t.matchAll(/(?<![\d\/.,])((?:199\d|20[0-3]\d))(?![\d.,]*\s*(?:km|kc|,-))/g)) {
+        const before = t.slice(Math.max(0, m.index - 30), m.index);
+        if (+m[1] >= 1995 && +m[1] <= now && !/(dovoz\w*|dovezen\w*|v roce|stk|servis\w*|rozvod\w*|koupen\w*|vymen\w*|platn\w*|od roku|do|od)\W{0,3}(\w+\W{1,3}){0,2}$/.test(before)) ys.push(+m[1]);
+      }
+      if (ys.length) out.year = Math.min(...ys);
+    }
+    const kmVal = (s) => { const dgt = s.replace(/\D/g, ""); const n = /tkm|tis|xxx/.test(s) || dgt.length <= 3 ? +dgt * 1000 : +dgt; return n >= 1000 && n <= 600000 ? n : null; };
+    const km1 = /(?:najeto|najezd|stav (?:tachometru|km)|tachometr|kilometerstand|km-stand|laufleistung|km)\s*:?\s*(?:pouze |jen |cca |realne )?(\d{1,3}(?:[ .]\d{3})+|\d{4,6}|\d{2,3}\s*(?:tkm|tis|xxx))/.exec(t);
+    const km2 = /(?<![\d.,])(\d{1,3}(?:[ .]\d{3})+|\d{4,6})\s*km\b/.exec(t) || /(?<![\d.,])(\d{2,3})\s*(?:tkm|tis\.?\s*km|xxx\s*km)\b/.exec(t);
+    const kmv = (km1 && kmVal(km1[1])) || (km2 && kmVal(km2[0].includes("km") && /tkm|tis|xxx/.test(km2[0]) ? km2[1] + " tkm" : km2[1]));
+    if (kmv) out.km = kmv;
+    const eur = /(\d{1,3}(?:[ .]\d{3})+|\d{3,6})\s*(?:€|eur\b)/.exec(t) || /€\s*(\d{1,3}(?:[ .]\d{3})+|\d{3,6})/.exec(t);
+    const pr = /cena\s*:?\s*(\d{1,3}(?:[ .]\d{3})+|\d{4,7})/.exec(t) || /(\d{1,3}(?:[ .]\d{3})+|\d{4,7})\s*(?:kc|czk|,-)/.exec(t);
+    if (eur) { const v = +eur[1].replace(/\D/g, ""); if (v >= 300 && v <= 300000) { out.price = v; out.currency = "eur"; } }
+    else if (pr) { const v = +pr[1].replace(/\D/g, ""); if (v >= 5000 && v <= 5000000) out.price = v; }
+    if (/hybrid|plug-in|\bphev\b/.test(t)) out.fuel = "h";
+    else if (/elektromobil|\belektro\b|e-golf/.test(t)) out.fuel = "e";
+    else if (/nafta|diesel|(?<![a-z])(tdi|crdi|dci|hdi|tdci|d-4d|cdti|multijet)\b/.test(t)) out.fuel = "n";
+    else if (/benzin|(?<![a-z])(tsi|tfsi|mpi|fsi|gdi|t-gdi|htp|vvt|vvt-i|cvvt|tce)\b|ecoboost/.test(t)) out.fuel = "b";
+    if (/automat|\bdsg\b/.test(t)) out.gearbox = "a"; else if (/manual|manualni|schaltgetriebe|\b[56] ?(st\.|stup|kvalt|gang)/.test(t)) out.gearbox = "m";
+    const en = /(?<![\d.,])([1-4])[.,](\d)(?![\d.,])\s*(?:l\b|tsi|tfsi|tdi|mpi|fsi|crdi|cdti|tdci|t-gdi|gdi|dci|hdi|vvt|ecoboost|d-4d|i\b|t\b|\d{2,3}\s*kw|\s|,|$)/.exec(t);
+    if (en) out.engine = `${en[1]}.${en[2]}`;
+    out.perf = /\b(rs|vrs|st|gti|gtd|r32|cupra)\b(?![- ]?line)|\bgolf r\b|\bi30 n\b/.test(t);
+    return out;
+  }
+
+
+  // Faults the seller admits in the pasted ad (Czech and German), like defects.py does for the feed.
+  const W2 = "(?:\\w+ ){0,2}";
+  const DEFECT_RULES = [
+    ["not_running", "critical", "nepojizdn|\\bnejede\\b|\\bnejezdi\\b|nestartuje|nenastartuje|motor nebezi|nicht fahrbereit|nicht fahrtuchtig|springt nicht an|motor lauft nicht"],
+    ["parts_or_repair", "critical", "\\bna (nahradni )?dily\\b|\\bna opravu\\b|\\bk oprave\\b|pro (sikovn\\w* )?kutil|bastler|ausschlachten|teiletrager"],
+    ["engine_failure", "critical", "zavad\\w* (na )?motor|vadn\\w* motor|motor (je )?(ko|odesel|zadren\\w*|na opravu|vadn\\w*)\\b|motor klepe|klepe motor|motorschaden|motor (defekt|kaputt)|kolbenfresser"],
+    ["gearbox_failure", "critical", "vadn\\w* (prevodovk|dsg|automat)|(prevodovka|dsg|automat) (je )?(ko|vadn\\w*|na opravu|zlobi|cuka)\\b|nejde (za)?radit|getriebeschaden|getriebe (defekt|kaputt)"],
+    ["head_gasket", "critical", "(vadn\\w*|odesl\\w*|propal\\w*|podezreni na) (\\w+ )?tesneni pod hlav|voda v oleji|olej ve vode|zylinderkopfdichtung|kopfdichtung|wasser im ol|ol im wasser"],
+    ["overheating", "critical", "prehriva|prehral|prehrati|uberhitz"],
+    ["crashed", "critical", "havarovan|bouran|po havarii|po nehode|totalk|unfallfahrzeug|unfallwagen|unfallschaden|totalschaden|\\bbeschadigt"],
+    ["flood", "critical", "po povodni|vytopen|zatopen|hochwasser|wasserschaden|uberschwemm"],
+    ["coolant_leak", "serious", "(ztrat\\w*|unik\\w*|ubyva\\w*|tece|kape|chybi|chybel\\w*) " + W2 + "(chladici kapalin|nemrzn|antifriz)|kuhlwasserverlust|wasserverlust|kuhlmittelverlust|verliert (kuhl)?wasser"],
+    ["oil_leak", "serious", "(kape|tece|unika) " + W2 + "olej|olverlust|verliert ol|ol (tropft|leckt)"],
+    ["oil_consumption", "serious", "(bere|zere|pali) " + W2 + "olej|olverbrauch|verbraucht (viel )?ol"],
+    ["smoke", "serious", "\\bkouri\\b|modr\\w* kour|bil\\w* kour|\\braucht\\b|qualmt"],
+    ["clutch", "serious", "spojk\\w* " + W2 + "(prokluz|dosluhuj|na vymenu)|kupplung (rutscht|defekt|verschlissen)"],
+    ["flywheel", "serious", "(setrvacnik|dvouhmot\\w*)\\w* " + W2 + "(hluc|klepe|vadn|na vymenu)|zweimassenschwungrad|\\bzms\\b"],
+    ["turbo", "serious", "turb\\w* " + W2 + "(pisk|vadn|na vymenu|defekt|pfeift)|turbolader defekt"],
+    ["dpf", "serious", "ucpan\\w* (dpf|filtr)|(dpf|partikelfilter) " + W2 + "(defekt|verstopft|ucpan|zanesen)"],
+    ["warning_lights", "serious", "sviti " + W2 + "kontrolk|kontrolka motoru|chyba motoru|motorkontrollleuchte|motorleuchte|kontrollleuchte (leuchtet|an)"],
+    ["rust", "serious", "\\bkoroz\\w*|prorezl|\\brez\\b|durchgerostet|rostschaden|\\brost\\b|korrosion"],
+    ["no_stk", "serious", "bez (platne )?stk\\b|stk propadl|ohne tuv|kein tuv|tuv abgelaufen"],
+    ["export_only", "serious", "nur export|export ?/ ?gewerbe|nur fur export|handler ?/ ?export"],
+    ["hail", "serious", "hagelschaden|\\bhagel|po kroupach|kroupy"],
+    ["body_cosmetic", "minor", "tukan|skrabanc|oderk|promackl|kratzer|\\bdelle|\\bdellen\\b|beule|lackschaden"],
+    ["glass", "minor", "praskl\\w* (celni )?sklo|steinschlag|riss in der (front)?scheibe"],
+  ].map(([code, sev, rx]) => [code, sev, new RegExp(rx, "g")]);
+  const NEG_BEFORE = /(\bne|nikdy|\bbez|zadn\w*|kein\w*|ohne|nicht|nie)\s*(\w+\s+)?$/;
+  const FIXED_BEFORE = /(\bnov\w*|vymenen\w*|opraven\w*|udelan\w*|\bneu\w*|erneuert|getauscht|gewechselt|repariert|instand gesetzt)\s+(\w+\s+){0,3}$/;
+  function checkDefects(text) {
+    const orig = Array.from(String(text || ""));
+    const norm = orig.map((ch) => { const b = ch.normalize("NFKD").replace(/[̀-ͯ]/g, ""); return ((b || ch).toLowerCase().charAt(0)) || " "; }).join("");
+    const found = {};
+    const rank = { minor: 1, serious: 2, critical: 3 };
+    for (const [code, sev, rx] of DEFECT_RULES) {
+      rx.lastIndex = 0;
+      let m;
+      while ((m = rx.exec(norm))) {
+        const before = norm.slice(Math.max(0, m.index - 30), m.index);
+        if (norm.slice(Math.max(0, m.index - 2), m.index) === "ne" || NEG_BEFORE.test(before) || FIXED_BEFORE.test(before)) continue;
+        if (!found[code] || rank[found[code].sev] < rank[sev]) {
+          const a = Math.max(0, m.index - 40), b = Math.min(orig.length, m.index + m[0].length + 40);
+          found[code] = { code, sev, quote: (a > 0 ? "…" : "") + orig.slice(a, b).join("").replace(/\s+/g, " ").trim() + (b < orig.length ? "…" : "") };
+        }
+        break;
+      }
+    }
+    return Object.values(found).sort((x, y) => rank[y.sev] - rank[x.sev]);
+  }
+
+  function calcRow() {
+    const num = (id) => { const v = parseFloat(String($(id).value).replace(",", ".")); return isNaN(v) ? null : v; };
+    const eng = String($("c-engine").value || "").replace(",", ".").trim();
+    return { model: $("c-model").value, year: num("c-year"), km: num("c-km"), price: num("c-price"),
+             fuel: $("c-fuel").value || null, gearbox: $("c-gear").value || null, engine: /^\d\.\d$/.test(eng) ? eng : null, perf: $("c-perf").checked };
+  }
+  function renderCalc() {
+    const out = $("calc-out");
+    if (!market) { out.innerHTML = `<div class="calc-msg">${esc(t(marketLoad ? "cLoading" : "cNoData"))}</div>`; return; }
+    const sel = $("c-model");
+    if (!sel.options.length || sel.dataset.lang !== lang) {
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">${esc(t("cChoose"))}</option>` + market.models.map((m) => `<option>${esc(m.name)}</option>`).join("");
+      sel.value = cur; sel.dataset.lang = lang;
+    }
+    const de = $("c-country").value === "de";
+    document.querySelectorAll(".de-only").forEach((el) => { el.hidden = !de; });
+    $("c-price-label").textContent = t(de ? "cPriceEur" : "cPrice");
+    const cfg = market.cfg || {};
+    if (de && !$("c-rate").value) $("c-rate").value = cfg.eur_czk || 25;
+    if (de && $("c-import").value === "") $("c-import").value = cfg.import_costs ?? 15000;
+    const row = calcRow();
+    const defects = checkDefects($("c-paste").value);
+    const defectsHtml = defects.length ? `<div class="seller-says"><div class="ss-k">${esc(t("cDefects"))}</div>${defects.map((x) =>
+      `<div class="ss-row ${x.sev === "minor" ? "minor" : "serious"}"><span class="ss-name">${x.sev !== "minor" ? "⚠ " : ""}${esc(defectName(x.code))}</span>
+       <span class="ss-q">«${esc(x.quote)}»</span></div>`).join("")}</div>` : "";
+    if (!row.model || !row.year || row.km == null || !row.price) { out.innerHTML = defectsHtml + `<div class="calc-msg">${esc(t("cNeed"))}</div>`; return; }
+    let landed = "";
+    if (de) {
+      const rate = parseFloat(String($("c-rate").value).replace(",", ".")) || cfg.eur_czk || 25;
+      const imp = parseFloat($("c-import").value) || 0;
+      const eurPrice = row.price;
+      row.price = Math.round(eurPrice * rate + imp);
+      landed = `<div class="mkt">${esc(t("cLanded", { p: fmt(eurPrice), r: String(rate).replace(".", ","), c: fmt(imp), t: fmt(row.price) }))}</div>`;
+    }
+    const d = estimate(row);
+    if (!d) { out.innerHTML = defectsHtml + `<div class="calc-msg">${esc(t("cNoComps"))}</div>`; return; }
+    const pct = Math.round(Math.abs(d.discount) * 100);
+    const [vk, cls] = d.discount >= 0.3 ? ["vGreat", "great"] : d.discount >= 0.12 ? ["vGood", "good"] : d.discount >= -0.05 ? ["vFair", "fair"] : ["vHigh", "high"];
+    const signed = (d.discount >= 0 ? "−" : "+") + pct;
+    const chips = [
+      d.profit_quick >= profitMin() && d.resale_basis !== "estimate" && !defects.some((x) => x.sev !== "minor") ? `<span class="chip good">${esc(t("cProfitable"))}</span>` : "",
+      d.discount > 0.5 ? `<span class="chip warn">⚠ ${esc(t("wCheap"))}</span>` : "",
+    ].join("");
+    const critical = defects.some((x) => x.sev === "critical");
+    out.innerHTML = `<div class="calc-res">
+      ${critical ? `<div class="cr-verdict high">⛔ ${esc(t("cProblem"))}</div>` : ""}
+      <div class="cr-verdict ${cls}">${esc(t(vk, { p: pct, s: signed }))}</div>
+      ${landed}${defectsHtml}
+      ${chips ? `<div class="chips">${chips}</div>` : ""}
+      <div class="mkt">${esc(t("marketLine", { m: fmt(d.market), n: d.comps, b: basisText(d.comps_basis) }))}</div>
+      ${resaleBlock(d)}
+      <div class="calc-date">${esc(t("cDataDate", { d: market.generated }))}</div></div>`;
+  }
+  async function loadMarket() {
+    if (market || marketLoad) return;
+    if (!source) return;
+    marketLoad = source.market().catch(() => null);
+    renderCalc();
+    market = await marketLoad; marketLoad = null;
+    renderCalc();
+  }
+  $("calc-toggle").addEventListener("click", () => {
+    const body = $("calc-body"), open = body.hidden;
+    body.hidden = !open; $("calc-toggle").setAttribute("aria-expanded", String(open));
+    if (open) loadMarket();
+  });
+  ["c-model", "c-year", "c-km", "c-price", "c-fuel", "c-gear", "c-engine", "c-perf", "c-country", "c-rate", "c-import"].forEach((id) => {
+    $(id).addEventListener("input", renderCalc); $(id).addEventListener("change", renderCalc);
+  });
+  $("c-paste").addEventListener("input", () => {
+    if (!market) return;
+    const p = parseAd($("c-paste").value);
+    const set = (id, v) => { $(id).value = v != null ? v : ""; };  // a field missing in the new text is cleared
+    $("c-model").value = p.model || "";
+    if (p.currency === "eur") $("c-country").value = "de";
+    else if (p.price) $("c-country").value = "cz";
+    set("c-year", p.year); set("c-km", p.km); set("c-price", p.price); set("c-fuel", p.fuel); set("c-gear", p.gearbox); set("c-engine", p.engine);
+    $("c-perf").checked = !!p.perf;
+    renderCalc();
+  });
+
+  // For checking the calculator against the bot (browser console): avtookhotnik.estimate({...}).
+  window.avtookhotnik = { estimate: (row) => (market ? estimate(row) : null), parseAd: (text) => (market ? parseAd(text) : null), loadMarket };
+
+  if (window.FIREBASE_CONFIG) {
+    $("app-main").hidden = true;
+    window.ahStart = (src) => { source = src; $("app-main").hidden = false; load(); };
+    window.ahStop = () => {
+      source = null; market = null; state.loaded = false;
+      state.data = { cz: [], de: [], au: [] }; state.meta = { cz: null, de: null, au: null };
+      $("app-main").hidden = true; render();
+    };
+  }
+
+  applyStatic();
+  render();
+  load();
+  setInterval(load, 10 * 60 * 1000);
+  setInterval(renderRun, 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+})();
+</script>
+<script type="module" src="auth.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,405 @@
+// Sign-in for Avtookhotnik: personal accounts with email verification (Firebase Authentication)
+// and closed data (Firestore, see firestore.rules). Active only when firebase-config.js sets
+// window.FIREBASE_CONFIG. Passwords never touch this code's storage: Firebase keeps only salted hashes.
+//
+// Flow: register → verification email → account created inactive → the admin activates it
+// (optionally until a date) → the feed and the calculator load from Firestore.
+// The admin can also open the feed to every verified user until a date (config/access.free_until).
+
+const CONFIG = window.FIREBASE_CONFIG;
+const SDK = "https://www.gstatic.com/firebasejs/10.12.2";
+
+const TEXT = {
+  ru: {
+    loginTitle: "Вход", email: "Почта", password: "Пароль", password2: "Повторите пароль", login: "Войти",
+    toRegister: "Создать аккаунт", toLogin: "Уже есть аккаунт? Войти", forgot: "Забыли пароль?",
+    registerTitle: "Регистрация", register: "Зарегистрироваться",
+    pwLen: "не короче 10 символов", pwLower: "строчная буква", pwUpper: "заглавная буква", pwDigit: "цифра",
+    pwSpecial: "спецсимвол (!?#@…)", pwNoEmail: "не содержит имя из почты", pwSame: "пароли совпадают",
+    resetTitle: "Сброс пароля", resetText: "Пришлём на почту ссылку, чтобы задать новый пароль.", resetSend: "Отправить ссылку",
+    resetDone: "Готово. Проверьте почту {email} (и папку «Спам»).", back: "Назад ко входу",
+    verifyTitle: "Подтвердите почту", verifyText: "Мы отправили письмо на {email}. Откройте его, нажмите ссылку, затем вернитесь сюда. Письма нет — проверьте «Спам».",
+    verifyDone: "Я подтвердил", verifyResend: "Отправить письмо ещё раз", verifySent: "Письмо отправлено ещё раз.",
+    verifyNotYet: "Почта ещё не подтверждена. Нажмите ссылку в письме.",
+    pendingTitle: "Аккаунт ждёт активации", pendingText: "Аккаунт {email} создан. Доступ к находкам откроется после активации — напишите владельцу сервиса.",
+    expiredTitle: "Доступ закончился", expiredText: "Доступ для {email} действовал до {date}. Чтобы продлить, напишите владельцу сервиса.",
+    checkAgain: "Проверить снова", logout: "Выйти", checking: "Проверяю доступ…", users: "Пользователи",
+    adminTitle: "Пользователи", adminHint: "Включите доступ после оплаты. «До» — последний день доступа; пусто — без срока.",
+    colEmail: "Почта", colCreated: "Создан", colActive: "Доступ", colUntil: "До", save: "Сохранить", saved: "Сохранено",
+    freeTitle: "Бесплатный доступ для всех", freeHint: "Пока дата не прошла, все, кто подтвердил почту, видят находки без активации. Пусто — выключено.", freeUntil: "до",
+    errInvalidEmail: "Неверный формат почты.", errInUse: "Аккаунт с этой почтой уже есть — войдите или сбросьте пароль.",
+    errWeak: "Пароль слишком простой — выполните все требования.", errCreds: "Неверная почта или пароль.",
+    errMany: "Слишком много попыток. Подождите несколько минут.", errNetwork: "Нет связи. Проверьте интернет.",
+    errMismatch: "Пароли не совпадают.", errOther: "Не получилось ({code}).", errSetup: "Вход временно недоступен.",
+  },
+  en: {
+    loginTitle: "Sign in", email: "Email", password: "Password", password2: "Repeat password", login: "Sign in",
+    toRegister: "Create an account", toLogin: "Have an account? Sign in", forgot: "Forgot password?",
+    registerTitle: "Create an account", register: "Create account",
+    pwLen: "at least 10 characters", pwLower: "a lowercase letter", pwUpper: "an uppercase letter", pwDigit: "a digit",
+    pwSpecial: "a special character (!?#@…)", pwNoEmail: "does not contain your email name", pwSame: "passwords match",
+    resetTitle: "Reset password", resetText: "We'll email you a link to set a new password.", resetSend: "Send link",
+    resetDone: "Done. Check {email} (and the spam folder).", back: "Back to sign in",
+    verifyTitle: "Verify your email", verifyText: "We sent an email to {email}. Open it, click the link, then come back here. No email? Check spam.",
+    verifyDone: "I've verified it", verifyResend: "Send the email again", verifySent: "Email sent again.",
+    verifyNotYet: "The email is not verified yet. Click the link in the email.",
+    pendingTitle: "Your account is waiting for activation", pendingText: "The account {email} is created. Access to the finds opens once it is activated — contact the service owner.",
+    expiredTitle: "Access has ended", expiredText: "Access for {email} was valid until {date}. Contact the service owner to extend it.",
+    checkAgain: "Check again", logout: "Sign out", checking: "Checking access…", users: "Users",
+    adminTitle: "Users", adminHint: "Turn access on after payment. \"Until\" is the last day of access; empty means no end date.",
+    colEmail: "Email", colCreated: "Created", colActive: "Access", colUntil: "Until", save: "Save", saved: "Saved",
+    freeTitle: "Free access for everyone", freeHint: "Until this date, everyone with a verified email sees the finds without activation. Empty = off.", freeUntil: "until",
+    errInvalidEmail: "Invalid email format.", errInUse: "An account with this email exists — sign in or reset the password.",
+    errWeak: "The password is too simple — meet all the requirements.", errCreds: "Wrong email or password.",
+    errMany: "Too many attempts. Wait a few minutes.", errNetwork: "No connection. Check the internet.",
+    errMismatch: "Passwords do not match.", errOther: "Something went wrong ({code}).", errSetup: "Sign-in is temporarily unavailable.",
+  },
+  uk: {
+    loginTitle: "Вхід", email: "Пошта", password: "Пароль", password2: "Повторіть пароль", login: "Увійти",
+    toRegister: "Створити акаунт", toLogin: "Вже є акаунт? Увійти", forgot: "Забули пароль?",
+    registerTitle: "Реєстрація", register: "Зареєструватися",
+    pwLen: "щонайменше 10 символів", pwLower: "мала літера", pwUpper: "велика літера", pwDigit: "цифра",
+    pwSpecial: "спецсимвол (!?#@…)", pwNoEmail: "не містить ім’я з пошти", pwSame: "паролі збігаються",
+    resetTitle: "Скидання пароля", resetText: "Надішлемо на пошту посилання, щоб задати новий пароль.", resetSend: "Надіслати посилання",
+    resetDone: "Готово. Перевірте пошту {email} (і папку «Спам»).", back: "Назад до входу",
+    verifyTitle: "Підтвердіть пошту", verifyText: "Ми надіслали лист на {email}. Відкрийте його, натисніть посилання й поверніться сюди. Листа немає — перевірте «Спам».",
+    verifyDone: "Я підтвердив", verifyResend: "Надіслати лист ще раз", verifySent: "Лист надіслано ще раз.",
+    verifyNotYet: "Пошту ще не підтверджено. Натисніть посилання в листі.",
+    pendingTitle: "Акаунт чекає на активацію", pendingText: "Акаунт {email} створено. Доступ до знахідок відкриється після активації — напишіть власнику сервісу.",
+    expiredTitle: "Доступ закінчився", expiredText: "Доступ для {email} діяв до {date}. Щоб продовжити, напишіть власнику сервісу.",
+    checkAgain: "Перевірити ще раз", logout: "Вийти", checking: "Перевіряю доступ…", users: "Користувачі",
+    adminTitle: "Користувачі", adminHint: "Увімкніть доступ після оплати. «До» — останній день доступу; порожньо — без строку.",
+    colEmail: "Пошта", colCreated: "Створено", colActive: "Доступ", colUntil: "До", save: "Зберегти", saved: "Збережено",
+    freeTitle: "Безкоштовний доступ для всіх", freeHint: "Поки дата не минула, усі, хто підтвердив пошту, бачать знахідки без активації. Порожньо — вимкнено.", freeUntil: "до",
+    errInvalidEmail: "Невірний формат пошти.", errInUse: "Акаунт з цією поштою вже є — увійдіть або скиньте пароль.",
+    errWeak: "Пароль занадто простий — виконайте всі вимоги.", errCreds: "Невірна пошта або пароль.",
+    errMany: "Забагато спроб. Зачекайте кілька хвилин.", errNetwork: "Немає зв’язку. Перевірте інтернет.",
+    errMismatch: "Паролі не збігаються.", errOther: "Не вдалося ({code}).", errSetup: "Вхід тимчасово недоступний.",
+  },
+  cs: {
+    loginTitle: "Přihlášení", email: "E-mail", password: "Heslo", password2: "Heslo znovu", login: "Přihlásit se",
+    toRegister: "Vytvořit účet", toLogin: "Máte účet? Přihlaste se", forgot: "Zapomenuté heslo?",
+    registerTitle: "Registrace", register: "Zaregistrovat se",
+    pwLen: "aspoň 10 znaků", pwLower: "malé písmeno", pwUpper: "velké písmeno", pwDigit: "číslice",
+    pwSpecial: "speciální znak (!?#@…)", pwNoEmail: "neobsahuje jméno z e-mailu", pwSame: "hesla se shodují",
+    resetTitle: "Obnovení hesla", resetText: "Pošleme vám odkaz pro nastavení nového hesla.", resetSend: "Poslat odkaz",
+    resetDone: "Hotovo. Zkontrolujte {email} (i složku Spam).", back: "Zpět na přihlášení",
+    verifyTitle: "Potvrďte e-mail", verifyText: "Poslali jsme e-mail na {email}. Otevřete ho, klikněte na odkaz a vraťte se sem. Nepřišel? Zkontrolujte spam.",
+    verifyDone: "Potvrdil jsem", verifyResend: "Poslat e-mail znovu", verifySent: "E-mail odeslán znovu.",
+    verifyNotYet: "E-mail zatím není potvrzený. Klikněte na odkaz v e-mailu.",
+    pendingTitle: "Účet čeká na aktivaci", pendingText: "Účet {email} je vytvořený. Přístup k nálezům se otevře po aktivaci — napište provozovateli služby.",
+    expiredTitle: "Přístup skončil", expiredText: "Přístup pro {email} platil do {date}. Pro prodloužení napište provozovateli služby.",
+    checkAgain: "Zkontrolovat znovu", logout: "Odhlásit se", checking: "Ověřuji přístup…", users: "Uživatelé",
+    adminTitle: "Uživatelé", adminHint: "Po zaplacení zapněte přístup. „Do“ je poslední den přístupu; prázdné = bez omezení.",
+    colEmail: "E-mail", colCreated: "Vytvořen", colActive: "Přístup", colUntil: "Do", save: "Uložit", saved: "Uloženo",
+    freeTitle: "Přístup zdarma pro všechny", freeHint: "Do tohoto data vidí nálezy každý s ověřeným e-mailem i bez aktivace. Prázdné = vypnuto.", freeUntil: "do",
+    errInvalidEmail: "Neplatný formát e-mailu.", errInUse: "Účet s tímto e-mailem už existuje — přihlaste se nebo obnovte heslo.",
+    errWeak: "Heslo je příliš jednoduché — splňte všechny požadavky.", errCreds: "Nesprávný e-mail nebo heslo.",
+    errMany: "Příliš mnoho pokusů. Počkejte pár minut.", errNetwork: "Bez připojení. Zkontrolujte internet.",
+    errMismatch: "Hesla se neshodují.", errOther: "Nepodařilo se ({code}).", errSetup: "Přihlášení je dočasně nedostupné.",
+  },
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lang = () => (TEXT[document.documentElement.lang] ? document.documentElement.lang : "ru");
+const t = (k, vars) => {
+  let s = (TEXT[lang()] || TEXT.ru)[k] ?? TEXT.ru[k] ?? k;
+  for (const [a, b] of Object.entries(vars || {})) s = s.replace("{" + a + "}", b);
+  return s;
+};
+
+// Password requirements, also enforced by Firebase (Authentication → Settings → Password policy).
+function passwordChecks(pw, email, pw2) {
+  const name = String(email || "").split("@")[0].toLowerCase();
+  return [
+    ["pwLen", pw.length >= 10], ["pwLower", /[a-zа-яё]/.test(pw)], ["pwUpper", /[A-ZА-ЯЁ]/.test(pw)],
+    ["pwDigit", /\d/.test(pw)], ["pwSpecial", /[^A-Za-zА-Яа-яЁё0-9]/.test(pw)],
+    ["pwNoEmail", !name || name.length < 3 || !pw.toLowerCase().includes(name)],
+    ...(pw2 === undefined ? [] : [["pwSame", pw.length > 0 && pw === pw2]]),
+  ];
+}
+
+function errorText(e) {
+  const code = (e && e.code) || String(e);
+  const map = {
+    "auth/invalid-email": "errInvalidEmail", "auth/email-already-in-use": "errInUse",
+    "auth/weak-password": "errWeak", "auth/password-does-not-meet-requirements": "errWeak",
+    "auth/invalid-credential": "errCreds", "auth/wrong-password": "errCreds", "auth/user-not-found": "errCreds",
+    "auth/invalid-login-credentials": "errCreds", "auth/too-many-requests": "errMany",
+    "auth/network-request-failed": "errNetwork",
+  };
+  return map[code] ? t(map[code]) : t("errOther", { code });
+}
+
+async function main() {
+  if (!CONFIG) return;
+  const box = $("auth");
+  box.hidden = false;
+  box.innerHTML = `<div class="auth-card"><p>${esc(t("checking"))}</p></div>`;
+
+  let A, F;
+  try {
+    const [app, auth, fs] = await Promise.all([
+      import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-auth.js`), import(`${SDK}/firebase-firestore.js`),
+    ]);
+    const fb = app.initializeApp(CONFIG);
+    A = { ...auth, auth: auth.getAuth(fb) };
+    F = { ...fs, db: fs.getFirestore(fb) };
+  } catch (e) {
+    box.innerHTML = `<div class="auth-card"><p class="auth-err">${esc(t("errSetup"))}</p></div>`;
+    console.error(e);
+    return;
+  }
+
+  let screen = "login", note = "", noteOk = false, form = {}, current = null, admin = false, granted = false;
+
+  const getJson = async (path) => {
+    const snap = await F.getDoc(F.doc(F.db, ...path.split("/")));
+    return snap.exists() ? JSON.parse(snap.data().json) : null;
+  };
+  // Germany and auctions: data/<name> holds the stats and the number of parts, data/<name>_<i> the items.
+  const getList = async (name, key) => {
+    const head = await getJson(`data/${name}`);
+    if (!head) return null;
+    const parts = await Promise.all([...Array(head.chunks || 0).keys()].map((i) => getJson(`data/${name}_${i}`)));
+    return { stats: head.stats, [key]: parts.flat().filter(Boolean) };
+  };
+  const source = {
+    meta: () => getJson("data/meta"),
+    deals: async () => {
+      const meta = await getJson("data/meta");
+      const n = (meta && meta.deal_chunks) || 0;
+      const parts = await Promise.all([...Array(n).keys()].map((i) => getJson(`data/deals_${i}`)));
+      return parts.flat().filter(Boolean);
+    },
+    germany: () => getList("germany", "deals"),
+    auctions: () => getList("auctions", "lots"),
+    market: async () => {
+      const idx = await getJson("market/_index");
+      if (!idx) return null;
+      const parts = await Promise.all(idx.models.map((m) => getJson(`market/${m.slug}`)));
+      idx.comps = {}; idx.sold = {};
+      idx.models.forEach((m, i) => { idx.comps[m.name] = (parts[i] || {}).comps || []; idx.sold[m.name] = (parts[i] || {}).sold || []; });
+      return idx;
+    },
+  };
+
+  function field(id, type, label, extra = "") {
+    return `<label class="fld" for="${id}"><span>${esc(t(label))}</span><input id="${id}" type="${type}" ${extra}></label>`;
+  }
+  function msg() {
+    return note ? `<div class="${noteOk ? "auth-ok" : "auth-err"}" role="status">${esc(note)}</div>` : "";
+  }
+  function rulesList(pw, email, pw2) {
+    return `<ul class="pw-rules" id="pw-rules">${passwordChecks(pw, email, pw2).map(([k, ok]) => `<li class="${ok ? "ok" : ""}">${esc(t(k))}</li>`).join("")}</ul>`;
+  }
+
+  function render() {
+    renderAccount();
+    if (granted) { box.hidden = true; return; }
+    box.hidden = false;
+    const email = current ? current.email : "";
+    let html = "";
+    if (screen === "login") {
+      html = `<form class="auth-card" id="f-login" novalidate><h2>${esc(t("loginTitle"))}</h2>
+        ${field("a-email", "email", "email", 'autocomplete="email" required')}
+        ${field("a-pw", "password", "password", 'autocomplete="current-password" required')}
+        ${msg()}<button class="btn primary wide" type="submit">${esc(t("login"))}</button>
+        <div class="auth-links"><button type="button" class="linkbtn" data-go="register">${esc(t("toRegister"))}</button>
+        <button type="button" class="linkbtn" data-go="reset">${esc(t("forgot"))}</button></div></form>`;
+    } else if (screen === "register") {
+      html = `<form class="auth-card" id="f-register" novalidate><h2>${esc(t("registerTitle"))}</h2>
+        ${field("a-email", "email", "email", 'autocomplete="email" required')}
+        ${field("a-pw", "password", "password", 'autocomplete="new-password" required')}
+        ${field("a-pw2", "password", "password2", 'autocomplete="new-password" required')}
+        ${rulesList(form.pw || "", form.email || "", form.pw2 || "")}
+        ${msg()}<button class="btn primary wide" type="submit">${esc(t("register"))}</button>
+        <div class="auth-links"><button type="button" class="linkbtn" data-go="login">${esc(t("toLogin"))}</button></div></form>`;
+    } else if (screen === "reset") {
+      html = `<form class="auth-card" id="f-reset" novalidate><h2>${esc(t("resetTitle"))}</h2><p>${esc(t("resetText"))}</p>
+        ${field("a-email", "email", "email", 'autocomplete="email" required')}
+        ${msg()}<button class="btn primary wide" type="submit">${esc(t("resetSend"))}</button>
+        <div class="auth-links"><button type="button" class="linkbtn" data-go="login">${esc(t("back"))}</button></div></form>`;
+    } else if (screen === "verify") {
+      html = `<div class="auth-card"><h2>${esc(t("verifyTitle"))}</h2><p>${esc(t("verifyText", { email }))}</p>${msg()}
+        <button class="btn primary wide" data-act="verified">${esc(t("verifyDone"))}</button>
+        <div class="auth-links"><button type="button" class="linkbtn" data-act="resend">${esc(t("verifyResend"))}</button>
+        <button type="button" class="linkbtn" data-act="logout">${esc(t("logout"))}</button></div></div>`;
+    } else if (screen === "pending" || screen === "expired") {
+      const until = form.until ? form.until.toLocaleDateString() : "";
+      html = `<div class="auth-card"><h2>${esc(t(screen + "Title"))}</h2><p>${esc(t(screen + "Text", { email, date: until }))}</p>${msg()}
+        <button class="btn primary wide" data-act="recheck">${esc(t("checkAgain"))}</button>
+        <div class="auth-links"><button type="button" class="linkbtn" data-act="logout">${esc(t("logout"))}</button></div></div>`;
+    } else {
+      html = `<div class="auth-card"><p>${esc(t("checking"))}</p></div>`;
+    }
+    box.innerHTML = html;
+    const em = $("a-email");
+    if (em) em.value = form.email || "";
+    if ($("a-pw")) $("a-pw").value = form.pw || "";
+    if ($("a-pw2")) $("a-pw2").value = form.pw2 || "";
+  }
+
+  function renderAccount() {
+    const bar = $("acct");
+    if (!current || !current.emailVerified) { bar.hidden = true; bar.innerHTML = ""; return; }
+    bar.hidden = false;
+    bar.innerHTML = `<span>${esc(current.email)}</span>
+      ${admin ? `<button class="btn small" data-act="admin">${esc(t("users"))}</button>` : ""}
+      <button class="btn small" data-act="logout">${esc(t("logout"))}</button>`;
+  }
+
+  // ---- access check after sign-in
+  async function check() {
+    note = "";
+    if (!current) { granted = false; screen = screen === "register" || screen === "reset" ? screen : "login"; window.ahStop?.(); render(); return; }
+    if (!current.emailVerified) { granted = false; screen = "verify"; render(); return; }
+    screen = "checking"; render();
+    await current.getIdToken(true);  // the token must carry email_verified for the database rules
+    try {
+      await F.getDocs(F.collection(F.db, "users"));  // only the admin may list users
+      admin = true;
+    } catch { admin = false; }
+    const ref = F.doc(F.db, "users", current.uid);
+    let snap = await F.getDoc(ref);
+    if (!snap.exists()) {
+      await F.setDoc(ref, { email: current.email, created_at: F.serverTimestamp(), active: false });
+      snap = await F.getDoc(ref);
+    }
+    const u = snap.data() || {};
+    const until = u.until && u.until.toDate ? u.until.toDate() : null;
+    let freeUntil = null;
+    try {
+      const acc = await F.getDoc(F.doc(F.db, "config", "access"));
+      const fu = acc.exists() ? acc.data().free_until : null;
+      freeUntil = fu && fu.toDate ? fu.toDate() : null;
+    } catch { freeUntil = null; }
+    const ok = admin || (freeUntil && freeUntil > new Date()) || (u.active === true && (!until || until > new Date()));
+    if (ok) {
+      if (!granted) { granted = true; window.ahStart?.(source); }
+      render();
+      return;
+    }
+    granted = false; window.ahStop?.();
+    form.until = until;
+    screen = u.active === true && until ? "expired" : "pending";
+    render();
+  }
+
+  // ---- admin panel
+  async function renderAdmin() {
+    const panel = $("admin");
+    if (!panel.hidden) { panel.hidden = true; return; }
+    panel.hidden = false;
+    panel.innerHTML = `<h2>${esc(t("adminTitle"))}</h2><p class="calc-msg">${esc(t("checking"))}</p>`;
+    const snaps = await F.getDocs(F.collection(F.db, "users"));
+    const rows = snaps.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => ((b.created_at && b.created_at.seconds) || 0) - ((a.created_at && a.created_at.seconds) || 0));
+    const day = (ts) => (ts && ts.toDate ? ts.toDate().toISOString().slice(0, 10) : "");
+    let free = null;
+    try { const acc = await F.getDoc(F.doc(F.db, "config", "access")); free = acc.exists() ? acc.data().free_until : null; } catch { free = null; }
+    panel.innerHTML = `<h2>${esc(t("freeTitle"))}</h2><p class="calc-msg">${esc(t("freeHint"))}</p>
+      <div class="acts" data-free="1"><label class="fld" style="flex-direction:row;display:flex;align-items:center;gap:8px">${esc(t("freeUntil"))}
+        <input type="date" class="free-until" value="${esc(day(free))}"></label>
+        <button class="btn small" data-act="save-free">${esc(t("save"))}</button> <span class="u-saved free-saved"></span></div>
+      <h2>${esc(t("adminTitle"))}</h2><p class="calc-msg">${esc(t("adminHint"))}</p>
+      <div class="admin-table"><table><thead><tr><th>${esc(t("colEmail"))}</th><th>${esc(t("colCreated"))}</th>
+      <th>${esc(t("colActive"))}</th><th>${esc(t("colUntil"))}</th><th></th></tr></thead><tbody>
+      ${rows.map((r) => `<tr data-uid="${esc(r.id)}"><td>${esc(r.email)}</td><td>${esc(day(r.created_at))}</td>
+        <td><input type="checkbox" class="u-active" aria-label="${esc(t("colActive"))}" ${r.active ? "checked" : ""}></td>
+        <td><input type="date" class="u-until" aria-label="${esc(t("colUntil"))}" value="${esc(day(r.until))}"></td>
+        <td><button class="btn small" data-act="save-user">${esc(t("save"))}</button> <span class="u-saved"></span></td></tr>`).join("")}
+      </tbody></table></div>`;
+  }
+
+  async function saveUser(tr) {
+    const active = tr.querySelector(".u-active").checked;
+    const date = tr.querySelector(".u-until").value;
+    const until = date ? F.Timestamp.fromDate(new Date(date + "T23:59:59")) : null;
+    const out = tr.querySelector(".u-saved");
+    try {
+      await F.updateDoc(F.doc(F.db, "users", tr.dataset.uid), { active, until });
+      out.textContent = t("saved");
+    } catch (e) { out.textContent = errorText(e); }
+  }
+
+  async function saveFree() {
+    const date = document.querySelector(".free-until").value;
+    const out = document.querySelector(".free-saved");
+    try {
+      await F.setDoc(F.doc(F.db, "config", "access"), { free_until: date ? F.Timestamp.fromDate(new Date(date + "T23:59:59")) : null });
+      out.textContent = t("saved");
+    } catch (e) { out.textContent = errorText(e); }
+  }
+
+  // ---- events
+  document.addEventListener("input", (e) => {
+    if (!box.contains(e.target)) return;
+    if (e.target.id === "a-email") form.email = e.target.value.trim();
+    if (e.target.id === "a-pw") form.pw = e.target.value;
+    if (e.target.id === "a-pw2") form.pw2 = e.target.value;
+    if (screen === "register" && $("pw-rules")) $("pw-rules").outerHTML = rulesList(form.pw || "", form.email || "", form.pw2 || "");
+  });
+  document.addEventListener("submit", async (e) => {
+    if (!box.contains(e.target)) return;
+    e.preventDefault();
+    note = ""; noteOk = false;
+    const btn = e.target.querySelector("button[type=submit]");
+    if (btn) btn.disabled = true;
+    try {
+      if (e.target.id === "f-login") {
+        await A.signInWithEmailAndPassword(A.auth, form.email || "", form.pw || "");
+      } else if (e.target.id === "f-register") {
+        if (!passwordChecks(form.pw || "", form.email || "", form.pw2 || "").every(([, ok]) => ok)) {
+          note = (form.pw || "") !== (form.pw2 || "") ? t("errMismatch") : t("errWeak");
+          render(); return;
+        }
+        const cred = await A.createUserWithEmailAndPassword(A.auth, form.email || "", form.pw || "");
+        await A.sendEmailVerification(cred.user, { url: location.origin + location.pathname });
+      } else if (e.target.id === "f-reset") {
+        await A.sendPasswordResetEmail(A.auth, form.email || "");
+        note = t("resetDone", { email: form.email || "" }); noteOk = true;
+        render();
+      }
+      form.pw = form.pw2 = "";
+    } catch (err) {
+      note = errorText(err); render();
+    } finally {
+      if (btn && btn.isConnected) btn.disabled = false;
+    }
+  });
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.go) { screen = b.dataset.go; note = ""; render(); return; }
+    const act = b.dataset.act;
+    if (!act) return;
+    if (act === "logout") { granted = false; admin = false; $("admin").hidden = true; await A.signOut(A.auth); return; }
+    if (act === "admin") { renderAdmin(); return; }
+    if (act === "save-user") { saveUser(b.closest("tr")); return; }
+    if (act === "save-free") { saveFree(); return; }
+    if (act === "resend") {
+      try { await A.sendEmailVerification(current, { url: location.origin + location.pathname }); note = t("verifySent"); noteOk = true; }
+      catch (err) { note = errorText(err); noteOk = false; }
+      render(); return;
+    }
+    if (act === "verified" || act === "recheck") {
+      b.disabled = true;
+      try {
+        await A.reload(current);
+        current = A.auth.currentUser;
+        if (act === "verified" && !current.emailVerified) { note = t("verifyNotYet"); noteOk = false; render(); return; }
+        await check();
+      } catch (err) { note = errorText(err); noteOk = false; render(); }
+    }
+  });
+  document.addEventListener("ah-lang", () => { render(); if (!$("admin").hidden) { $("admin").hidden = true; renderAdmin(); } });
+
+  A.onAuthStateChanged(A.auth, (user) => {
+    current = user;
+    check().catch((err) => { note = errorText(err); noteOk = false; screen = "login"; render(); });
+  });
+}
+
+main();

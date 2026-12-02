@@ -1,0 +1,166 @@
+name: Поиск машин ниже рынка
+
+on:
+  schedule:
+    # GitHub выполняет лишь малую часть запусков по расписанию (на практике 2–3 из 24 в сутки), поэтому
+    # пробуем каждые 15 минут, а шаг «Пора ли искать» за секунды пропускает попытку, если с прошлого поиска
+    # прошло меньше 100 минут или сейчас ночь. В итоге поиск идёт примерно раз в 2 часа.
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "Прислать отчёт в Telegram, даже если новых машин нет"
+        type: boolean
+        default: true
+      telegram_test:
+        description: "Только проверить Telegram (без поиска, ~1 минута)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Europe/Prague
+      HAS_AI_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      # With a Firebase service account the feed lives in Firestore (closed, per-user access)
+      # and is no longer committed to this public repository.
+      HAS_FIREBASE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      # The bot's code and the sales history live in the private repository Mr2974/avtookhotnik-core;
+      # CORE_TOKEN is a fine-grained token with Contents read and write access to it.
+      HAS_CORE: ${{ secrets.CORE_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Есть ли доступ к коду
+        if: env.HAS_CORE != 'true'
+        run: |
+          echo "::error::Нет секрета CORE_TOKEN: код бота хранится в закрытом репозитории avtookhotnik-core"
+          exit 1
+
+      - name: Код бота из закрытого репозитория
+        uses: actions/checkout@v4
+        with:
+          repository: Mr2974/avtookhotnik-core
+          token: ${{ secrets.CORE_TOKEN }}
+          path: core
+
+      - name: Загрузить ленту из Firebase
+        if: env.HAS_FIREBASE == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          pip install -q firebase-admin
+          python3 core/store.py pull
+
+      - name: Пора ли искать
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          TELEGRAM_TEST: ${{ inputs.telegram_test }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import datetime as dt, json, os, sys
+          now, run = dt.datetime.now(), True
+          if os.environ.get("TELEGRAM_TEST") == "true":
+              run = False
+              print("Только проверка Telegram", file=sys.stderr)
+          if os.environ["EVENT"] == "schedule":
+              if now.hour < 6:
+                  run = False
+                  print("Ночь в Праге, пропускаю", file=sys.stderr)
+              try:
+                  last = dt.datetime.strptime(json.load(open("docs/data/meta.json"))["run_at"], "%Y-%m-%d %H:%M")
+                  if (now - last).total_seconds() < 100 * 60:
+                      run = False
+                      print(f"Последний поиск был в {last:%H:%M}, пропускаю", file=sys.stderr)
+              except Exception as e:
+                  print("Нет данных о прошлом поиске:", e, file=sys.stderr)
+          print(f"run={'true' if run else 'false'}")
+          EOF
+
+      - name: Проверить Telegram
+        if: inputs.telegram_test
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 core/update_site.py --test-telegram
+
+      - name: Загрузить историю объявлений (для реальных цен продаж)
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          mkdir -p history
+          if git -C core fetch -q --depth=1 origin history 2>/dev/null; then
+            for f in active sold; do git -C core show "FETCH_HEAD:$f.json" > "history/$f.json"; done
+            ls -la history
+          else
+            echo "Истории пока нет, начинаю с нуля"
+          fi
+
+      - name: Поиск на Sauto.cz и Bazoš.cz
+        if: steps.gate.outputs.run == 'true'
+        run: python3 core/car_hunter.py --config core/config.json --out out --feed docs/data/deals.json --history history
+
+      - name: Германия (AutoScout24) и аукционы (Portál dražeb, Zoll-Auktion)
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          python3 core/abroad.py --config core/config.json --market out/market.json --out out \
+            --prev-germany docs/data/germany.json --prev-auctions docs/data/auctions.json \
+            || echo "::warning::Германия/аукционы: ошибка, раздел обновится в следующий раз"
+
+      - name: Проверка фото и описаний ИИ (если задан ANTHROPIC_API_KEY)
+        if: steps.gate.outputs.run == 'true' && env.HAS_AI_KEY == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          pip install -q anthropic
+          python3 core/ai_check.py --deals out/deals.json --feed docs/data/deals.json --config core/config.json
+
+      - name: Обновить сайт и отправить уведомление
+        if: steps.gate.outputs.run == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_INVITE: ${{ vars.TELEGRAM_INVITE }}
+          NOTIFY_ALWAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.report }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python3 core/update_site.py
+
+      - name: Выгрузить ленту в Firebase
+        if: steps.gate.outputs.run == 'true' && env.HAS_FIREBASE == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python3 core/store.py push
+
+      - name: Обновить историю продаж
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          python3 core/history.py --listings out/sauto_listings.json --dir history
+          # The sales history is the bot's own knowledge: it is kept in the private repository.
+          cd core
+          git config user.name "avtookhotnik-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          b1=$(git hash-object -w "$GITHUB_WORKSPACE/history/active.json")
+          b2=$(git hash-object -w "$GITHUB_WORKSPACE/history/sold.json")
+          tree=$(printf "100644 blob %s\tactive.json\n100644 blob %s\tsold.json\n" "$b1" "$b2" | git mktree)
+          commit=$(git commit-tree "$tree" -m "История объявлений $(date '+%Y-%m-%d %H:%M')")
+          git push -q -f origin "$commit:refs/heads/history"
+
+      - name: Сохранить находки (без Firebase — в репозиторий)
+        if: steps.gate.outputs.run == 'true' && env.HAS_FIREBASE != 'true'
+        run: |
+          git config user.name "avtookhotnik-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then echo "Нет изменений"; exit 0; fi
+          git commit -m "Находки $(date '+%Y-%m-%d %H:%M')"
+          git pull --rebase
+          git push
