@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2a78">
+<title>Пользовательское соглашение — Автоохотник</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* The user agreement in the four site languages. Its version (TERMS_VERSION in auth.js) is the date below:
+   when the text changes materially, change both, and every user is asked to accept the new version. */
+:root {
+  --bg: #f2f4f9; --surface: #ffffff; --surface-2: #eef1f7; --fg: #121624; --muted: #5b6378; --line: #dce2ec;
+  --accent: #2443c4; --accent-soft: #e6eaff; --warn: #9a6200; --warn-soft: #fcefd3;
+  --hero-1: #16215f; --hero-2: #2c39b8; --hero-3: #6a3df0;
+  --shadow: 0 1px 2px rgba(18, 22, 36, .06), 0 6px 20px rgba(18, 22, 36, .06); --r: 16px;
+  --f-display: "Unbounded", "Golos Text", system-ui, sans-serif;
+  --f-body: "Golos Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0f17; --surface: #151a25; --surface-2: #1c2230; --fg: #e8ebf2; --muted: #9aa3b6; --line: #2a3142;
+    --accent: #8fa4ff; --accent-soft: #222b4f; --warn: #f2b65a; --warn-soft: #33270f;
+    --hero-1: #0f1640; --hero-2: #1d2780; --hero-3: #4a2aa8; --shadow: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0f17; --surface: #151a25; --surface-2: #1c2230; --fg: #e8ebf2; --muted: #9aa3b6; --line: #2a3142;
+  --accent: #8fa4ff; --accent-soft: #222b4f; --warn: #f2b65a; --warn-soft: #33270f;
+  --hero-1: #0f1640; --hero-2: #1d2780; --hero-3: #4a2aa8; --shadow: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15.5px/1.6 var(--f-body); }
+a { color: var(--accent); }
+.wrap { max-width: 780px; margin: 0 auto; padding: 0 16px; }
+.hero { background: linear-gradient(135deg, var(--hero-1), var(--hero-2) 60%, var(--hero-3)); color: #fff; padding: 18px 0 26px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.back { color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; opacity: .9; }
+.back:hover { opacity: 1; text-decoration: underline; }
+.langs { display: flex; gap: 2px; background: rgba(255, 255, 255, .12); border-radius: 9px; padding: 3px; }
+.lang { border: 0; background: transparent; color: rgba(255, 255, 255, .8); font: 600 12.5px var(--f-body); letter-spacing: .04em; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
+.lang[aria-pressed="true"] { background: #fff; color: #16215f; }
+h1 { font: 700 clamp(22px, 5.4vw, 32px)/1.2 var(--f-display); margin: 22px 0 6px; overflow-wrap: anywhere; }
+.date { opacity: .8; font-size: 14px; margin: 0; }
+main { padding: 22px 0 48px; display: grid; gap: 14px; }
+.key { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: var(--r); padding: 16px 18px; }
+.key h2 { margin: 0 0 8px; font: 700 17px/1.3 var(--f-display); color: var(--fg); }
+.key ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.key li::marker { color: var(--warn); }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow); }
+section h2 { margin: 0 0 8px; font: 700 16px/1.35 var(--f-display); }
+section p { margin: 0 0 8px; } section p:last-child { margin-bottom: 0; }
+.num { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+footer { color: var(--muted); font-size: 13px; }
+@media (max-width: 480px) { section, .key { padding: 14px; } body { font-size: 15px; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <a class="back" id="back" href="./">← Автоохотник</a>
+      <div class="langs" role="group" aria-label="Language / Язык">
+        <button class="lang" data-lang="ru" aria-pressed="false" title="Русский">RU</button>
+        <button class="lang" data-lang="en" aria-pressed="false" title="English">EN</button>
+        <button class="lang" data-lang="uk" aria-pressed="false" title="Українська">UA</button>
+        <button class="lang" data-lang="cs" aria-pressed="false" title="Čeština">CZ</button>
+      </div>
+    </div>
+    <h1 id="title">Пользовательское соглашение</h1>
+    <p class="date" id="date"></p>
+  </div>
+</header>
+<div class="wrap"><main id="body" aria-live="polite"></main></div>
+
+<script>
+(() => {
+  const VERSION = "2026-12-03";
+  const T = {
+    ru: {
+      title: "Пользовательское соглашение", date: "Редакция от 3 декабря 2026 г.", back: "← На сайт",
+      keyTitle: "Главное коротко",
+      key: [
+        "Автоохотник — информационный сервис. Он собирает публичные объявления и автоматически оценивает цены. Он не продаёт машины и не участвует в сделках.",
+        "Бот не обещает и не гарантирует прибыль. Цены рынка, цены перепродажи и прибыль — автоматические оценки, они могут ошибаться.",
+        "Решения о покупке и продаже вы принимаете сами и под свою ответственность. Перед покупкой всегда проверяйте машину лично.",
+        "Оплата — это плата за доступ к сервису на срок, а не вложение и не плата за результат.",
+      ],
+      sections: [
+        ["Общие положения", [
+          "Это соглашение регулирует пользование сайтом и Telegram-уведомлениями сервиса «Автоохотник» (далее — Сервис). Сервис предоставляет его владелец (далее — Владелец).",
+          "Регистрируясь, отмечая «Я принимаю пользовательское соглашение» или пользуясь Сервисом, вы подтверждаете, что прочитали соглашение, поняли его и согласны с ним. Если вы не согласны, не регистрируйтесь и не пользуйтесь Сервисом.",
+          "Пользоваться Сервисом можно с 18 лет.",
+        ]],
+        ["Что делает Сервис", [
+          "Сервис автоматически собирает общедоступные объявления и лоты со сторонних сайтов (например, Sauto.cz, Bazoš.cz, AutoScout24, Portál dražeb, Zoll-Auktion), сравнивает цены с похожими объявлениями и показывает машины, которые по расчёту дешевле рынка.",
+          "Сервис показывает расчётные значения: рыночную цену, возможную цену и срок перепродажи, расходы и прибыль, а также автоматические пометки о дефектах по тексту объявления и (если включено) оценку фото искусственным интеллектом.",
+          "Сервис не является продавцом, посредником, дилером, аукционистом или брокером. Он не владеет машинами из объявлений, не осматривает их и не участвует в сделках между вами и продавцами. Сервис не связан с сайтами-источниками и не представляет их.",
+        ]],
+        ["Прибыль не гарантируется", [
+          "Сервис не обещает и не гарантирует прибыль, доход или экономию. Владелец не гарантирует, что вы купите машину, перепродадите её, сделаете это быстро или по показанной цене.",
+          "Все цены, прибыль, сроки и проценты «ниже рынка» — автоматические оценки по запрашиваемым ценам в объявлениях. Это не цены сделок и не заключение эксперта. Реальная цена, спрос и расходы (ремонт, налоги, пошлины, регистрация, транспорт, комиссии) могут сильно отличаться.",
+          "Прошлые находки, примеры и результаты других людей, в том числе в рекламе и роликах, не означают, что у вас будет такой же результат.",
+          "Перепродажа машин связана с риском потерять деньги. Вкладывайте только те деньги, потерю которых вы можете себе позволить.",
+          "Информация в Сервисе — не финансовая, инвестиционная, юридическая, налоговая или техническая консультация.",
+        ]],
+        ["Точность данных и проверка машин", [
+          "Данные берутся у третьих лиц и могут быть неполными, устаревшими или неверными. Объявление может быть уже продано, снято, изменено или оказаться мошенническим.",
+          "Автоматическая проверка описания и ИИ-проверка фото могут пропустить дефект или ошибиться. Если пометки нет, это не значит, что машина исправна.",
+          "Перед покупкой вы сами проверяете машину: документы, VIN и историю, пробег, залоги и ограничения, техническое состояние (осмотр и диагностика в сервисе), личность продавца. Не переводите предоплату незнакомым людям.",
+        ]],
+        ["Ваша ответственность", [
+          "Все решения о покупке, продаже, ввозе и регистрации машин вы принимаете сами и под свою ответственность.",
+          "С продавцами и организаторами торгов вы общаетесь сами. Сервис не пишет им от вашего имени.",
+          "Вы сами отвечаете за соблюдение законов, в том числе налоговых. Регулярная перепродажа машин ради прибыли может требовать регистрации предпринимательской деятельности (в Чехии — živnostenské oprávnění) и уплаты налогов.",
+        ]],
+        ["Аккаунт и правила пользования", [
+          "Аккаунт личный. Не передавайте пароль и доступ другим людям и не делитесь платным доступом.",
+          "Запрещено копировать и перепродавать данные Сервиса, массово скачивать их программами, пытаться обойти защиту и ограничения доступа или мешать работе Сервиса.",
+          "При нарушении этих правил Владелец может приостановить или закрыть доступ.",
+        ]],
+        ["Оплата и доступ", [
+          "Стоимость и срок доступа указаны на сайте или сообщаются Владельцем. Доступ включается после оплаты на оплаченный срок.",
+          "Оплата — это плата за доступ к информационному сервису на определённый срок. Она не зависит от того, найдёте ли вы машину, купите ли её и заработаете ли на ней.",
+          "Вопросы оплаты и возврата решаются по обращению к Владельцу по применимому законодательству. Права потребителя, которые закон не позволяет ограничить, сохраняются.",
+        ]],
+        ["Работа Сервиса", [
+          "Сервис предоставляется «как есть». Владелец старается, чтобы он работал стабильно, но не гарантирует непрерывную работу, полноту поиска и отсутствие ошибок.",
+          "Сайты-источники могут менять формат или ограничивать доступ, поэтому отдельные источники могут временно или навсегда перестать работать. Владелец может изменять, добавлять и убирать функции.",
+        ]],
+        ["Ограничение ответственности", [
+          "В пределах, допустимых законом, Владелец не отвечает за убытки, упущенную выгоду, расходы на ремонт, штрафы и иной ущерб, возникшие из-за пользования Сервисом или невозможности им пользоваться, из-за ошибок в данных и оценках, а также из-за сделок с третьими лицами.",
+          "Соглашение не ограничивает ответственность, которую по закону ограничить нельзя.",
+        ]],
+        ["Персональные данные", [
+          "Для аккаунта хранятся: почта, дата регистрации, статус и срок доступа, дата и версия принятия этого соглашения. Пароль хранит Firebase (Google) только в виде защищённого хеша, Владелец его не видит.",
+          "Данные используются только для работы аккаунта и связи по вопросам доступа и не продаются третьим лицам. Вы можете попросить удалить аккаунт и данные, написав Владельцу.",
+          "Отметки ♥ ✓ ✕, язык и тема сохраняются только в вашем браузере.",
+        ]],
+        ["Изменения соглашения", [
+          "Владелец может изменять соглашение. Новая редакция публикуется на этой странице с датой. При существенных изменениях сайт попросит принять новую редакцию заново.",
+        ]],
+        ["Контакты", [
+          "Вопросы по соглашению, оплате и удалению данных направляйте Владельцу через контакты, указанные на сайте или в Telegram-канале Автоохотника.",
+        ]],
+      ],
+    },
+    en: {
+      title: "User agreement", date: "Version of 3 December 2026", back: "← Back to the site",
+      keyTitle: "The key points",
+      key: [
+        "Avtookhotnik is an information service. It collects public listings and estimates prices automatically. It does not sell cars and takes no part in deals.",
+        "The bot does not promise or guarantee any profit. Market prices, resale prices and profits are automatic estimates and can be wrong.",
+        "You make every buying and selling decision yourself and at your own risk. Always check a car in person before you buy it.",
+        "A payment buys access to the service for a period. It is not an investment and not a fee for results.",
+      ],
+      sections: [
+        ["General", [
+          "This agreement governs the use of the website and the Telegram notifications of the Avtookhotnik service (the Service). The Service is provided by its owner (the Owner).",
+          "By registering, ticking \"I accept the user agreement\" or using the Service, you confirm that you have read, understood and accepted this agreement. If you do not agree, do not register or use the Service.",
+          "You must be at least 18 years old to use the Service.",
+        ]],
+        ["What the Service does", [
+          "The Service automatically collects publicly available listings and lots from third-party websites (for example Sauto.cz, Bazoš.cz, AutoScout24, Portál dražeb, Zoll-Auktion), compares prices with similar listings and shows cars that it calculates to be below the market.",
+          "The Service shows estimated values: the market price, a possible resale price and time to sell, costs and profit, plus automatic defect flags based on the listing text and, if enabled, an AI assessment of the photos.",
+          "The Service is not a seller, intermediary, dealer, auctioneer or broker. It does not own the listed cars, does not inspect them and takes no part in deals between you and sellers. It is not affiliated with or representing the source websites.",
+        ]],
+        ["No guarantee of profit", [
+          "The Service does not promise or guarantee any profit, income or savings. The Owner does not guarantee that you will buy a car, resell it, do so quickly or at the price shown.",
+          "All prices, profits, selling times and \"below market\" percentages are automatic estimates based on asking prices in listings. They are not sale prices or an expert opinion. Real prices, demand and costs (repairs, taxes, duties, registration, transport, fees) can differ greatly.",
+          "Past finds, examples and other people's results, including in ads and videos, do not mean you will get the same result.",
+          "Reselling cars carries the risk of losing money. Only use money you can afford to lose.",
+          "Nothing in the Service is financial, investment, legal, tax or technical advice.",
+        ]],
+        ["Data accuracy and checking cars", [
+          "Data comes from third parties and may be incomplete, outdated or wrong. A listing may already be sold, removed, changed or fraudulent.",
+          "The automatic description check and the AI photo check can miss a defect or be wrong. No flag does not mean the car is in good condition.",
+          "Before buying, you check the car yourself: documents, VIN and history, mileage, liens and restrictions, technical condition (inspection and diagnostics at a garage) and the seller's identity. Never send a deposit to strangers.",
+        ]],
+        ["Your responsibility", [
+          "You make all decisions to buy, sell, import and register cars yourself and at your own risk.",
+          "You contact sellers and auction organisers yourself. The Service does not write to them on your behalf.",
+          "You are responsible for complying with the law, including tax law. Reselling cars regularly for profit may require registering a business (in Czechia, a trade licence — živnostenské oprávnění) and paying taxes.",
+        ]],
+        ["Your account and rules of use", [
+          "Your account is personal. Do not share your password or access with anyone and do not share paid access.",
+          "You may not copy or resell the Service's data, download it in bulk with software, try to bypass protection or access restrictions, or disrupt the Service.",
+          "The Owner may suspend or close access if these rules are broken.",
+        ]],
+        ["Payment and access", [
+          "The price and period of access are shown on the website or communicated by the Owner. Access is switched on after payment for the period paid.",
+          "A payment is a fee for access to an information service for a set period. It does not depend on whether you find a car, buy it or make money on it.",
+          "Payment and refund questions are handled on request by the Owner under the applicable law. Consumer rights that the law does not allow to be limited remain in force.",
+        ]],
+        ["How the Service works", [
+          "The Service is provided \"as is\". The Owner tries to keep it running reliably but does not guarantee uninterrupted operation, a complete search or the absence of errors.",
+          "Source websites may change their format or restrict access, so some sources may stop working temporarily or permanently. The Owner may change, add and remove features.",
+        ]],
+        ["Limitation of liability", [
+          "To the extent permitted by law, the Owner is not liable for losses, lost profits, repair costs, fines or other damage arising from using or being unable to use the Service, from errors in data and estimates, or from deals with third parties.",
+          "This agreement does not limit any liability that cannot be limited by law.",
+        ]],
+        ["Personal data", [
+          "For your account we store your email, registration date, access status and period, and the date and version of your acceptance of this agreement. Your password is kept by Firebase (Google) only as a secure hash; the Owner cannot see it.",
+          "The data is used only to run your account and to contact you about access, and is never sold. You can ask the Owner to delete your account and data.",
+          "The ♥ ✓ ✕ marks, language and theme are saved only in your browser.",
+        ]],
+        ["Changes to this agreement", [
+          "The Owner may change this agreement. A new version is published on this page with its date. After material changes, the website will ask you to accept the new version.",
+        ]],
+        ["Contact", [
+          "Send questions about this agreement, payment or deleting your data to the Owner through the contacts shown on the website or in the Avtookhotnik Telegram channel.",
+        ]],
+      ],
+    },
+    uk: {
+      title: "Угода користувача", date: "Редакція від 3 грудня 2026 р.", back: "← На сайт",
+      keyTitle: "Головне коротко",
+      key: [
+        "Автоохотник — інформаційний сервіс. Він збирає публічні оголошення й автоматично оцінює ціни. Він не продає авто й не бере участі в угодах.",
+        "Бот не обіцяє й не гарантує прибуток. Ринкові ціни, ціни перепродажу й прибуток — автоматичні оцінки, вони можуть помилятися.",
+        "Рішення про купівлю й продаж ви ухвалюєте самі й на власну відповідальність. Перед купівлею завжди перевіряйте авто особисто.",
+        "Оплата — це плата за доступ до сервісу на строк, а не вкладення й не плата за результат.",
+      ],
+      sections: [
+        ["Загальні положення", [
+          "Ця угода регулює користування сайтом і Telegram-сповіщеннями сервісу «Автоохотник» (далі — Сервіс). Сервіс надає його власник (далі — Власник).",
+          "Реєструючись, позначаючи «Я приймаю угоду користувача» або користуючись Сервісом, ви підтверджуєте, що прочитали угоду, зрозуміли її й погоджуєтеся з нею. Якщо ви не згодні, не реєструйтеся й не користуйтеся Сервісом.",
+          "Користуватися Сервісом можна з 18 років.",
+        ]],
+        ["Що робить Сервіс", [
+          "Сервіс автоматично збирає загальнодоступні оголошення й лоти зі сторонніх сайтів (наприклад, Sauto.cz, Bazoš.cz, AutoScout24, Portál dražeb, Zoll-Auktion), порівнює ціни зі схожими оголошеннями й показує авто, які за розрахунком дешевші за ринок.",
+          "Сервіс показує розрахункові значення: ринкову ціну, можливу ціну й строк перепродажу, витрати й прибуток, а також автоматичні позначки про дефекти за текстом оголошення та (якщо увімкнено) оцінку фото штучним інтелектом.",
+          "Сервіс не є продавцем, посередником, дилером, аукціоністом чи брокером. Він не володіє авто з оголошень, не оглядає їх і не бере участі в угодах між вами й продавцями. Сервіс не пов’язаний із сайтами-джерелами й не представляє їх.",
+        ]],
+        ["Прибуток не гарантується", [
+          "Сервіс не обіцяє й не гарантує прибуток, дохід чи економію. Власник не гарантує, що ви купите авто, перепродасте його, зробите це швидко чи за показаною ціною.",
+          "Усі ціни, прибуток, строки й відсотки «нижче ринку» — автоматичні оцінки за запитуваними цінами в оголошеннях. Це не ціни угод і не висновок експерта. Реальна ціна, попит і витрати (ремонт, податки, мита, реєстрація, транспорт, комісії) можуть сильно відрізнятися.",
+          "Минулі знахідки, приклади й результати інших людей, зокрема в рекламі та роликах, не означають, що у вас буде такий самий результат.",
+          "Перепродаж авто пов’язаний із ризиком втратити гроші. Вкладайте лише ті гроші, втрату яких ви можете собі дозволити.",
+          "Інформація в Сервісі — не фінансова, інвестиційна, юридична, податкова чи технічна консультація.",
+        ]],
+        ["Точність даних і перевірка авто", [
+          "Дані беруться в третіх осіб і можуть бути неповними, застарілими чи неправильними. Оголошення може бути вже продане, зняте, змінене або виявитися шахрайським.",
+          "Автоматична перевірка опису й ШІ-перевірка фото можуть пропустити дефект або помилитися. Якщо позначки немає, це не означає, що авто справне.",
+          "Перед купівлею ви самі перевіряєте авто: документи, VIN та історію, пробіг, застави й обмеження, технічний стан (огляд і діагностика в сервісі), особу продавця. Не переказуйте передоплату незнайомцям.",
+        ]],
+        ["Ваша відповідальність", [
+          "Усі рішення про купівлю, продаж, ввезення й реєстрацію авто ви ухвалюєте самі й на власну відповідальність.",
+          "З продавцями й організаторами торгів ви спілкуєтеся самі. Сервіс не пише їм від вашого імені.",
+          "Ви самі відповідаєте за дотримання законів, зокрема податкових. Регулярний перепродаж авто заради прибутку може вимагати реєстрації підприємницької діяльності (у Чехії — živnostenské oprávnění) і сплати податків.",
+        ]],
+        ["Акаунт і правила користування", [
+          "Акаунт особистий. Не передавайте пароль і доступ іншим людям і не діліться платним доступом.",
+          "Заборонено копіювати й перепродавати дані Сервісу, масово завантажувати їх програмами, намагатися обійти захист і обмеження доступу або заважати роботі Сервісу.",
+          "У разі порушення цих правил Власник може призупинити або закрити доступ.",
+        ]],
+        ["Оплата й доступ", [
+          "Вартість і строк доступу вказані на сайті або повідомляються Власником. Доступ вмикається після оплати на оплачений строк.",
+          "Оплата — це плата за доступ до інформаційного сервісу на певний строк. Вона не залежить від того, чи знайдете ви авто, чи купите його й чи заробите на ньому.",
+          "Питання оплати й повернення вирішуються за зверненням до Власника відповідно до чинного законодавства. Права споживача, які закон не дозволяє обмежити, зберігаються.",
+        ]],
+        ["Робота Сервісу", [
+          "Сервіс надається «як є». Власник намагається, щоб він працював стабільно, але не гарантує безперервної роботи, повноти пошуку й відсутності помилок.",
+          "Сайти-джерела можуть змінювати формат або обмежувати доступ, тому окремі джерела можуть тимчасово чи назавжди перестати працювати. Власник може змінювати, додавати й прибирати функції.",
+        ]],
+        ["Обмеження відповідальності", [
+          "У межах, дозволених законом, Власник не відповідає за збитки, упущену вигоду, витрати на ремонт, штрафи та іншу шкоду, що виникли через користування Сервісом або неможливість ним користуватися, через помилки в даних і оцінках, а також через угоди з третіми особами.",
+          "Угода не обмежує відповідальність, яку за законом обмежити не можна.",
+        ]],
+        ["Персональні дані", [
+          "Для акаунта зберігаються: пошта, дата реєстрації, статус і строк доступу, дата й версія прийняття цієї угоди. Пароль зберігає Firebase (Google) лише у вигляді захищеного хешу, Власник його не бачить.",
+          "Дані використовуються лише для роботи акаунта й зв’язку щодо доступу та не продаються третім особам. Ви можете попросити видалити акаунт і дані, написавши Власнику.",
+          "Позначки ♥ ✓ ✕, мова й тема зберігаються лише у вашому браузері.",
+        ]],
+        ["Зміни угоди", [
+          "Власник може змінювати угоду. Нова редакція публікується на цій сторінці з датою. У разі суттєвих змін сайт попросить прийняти нову редакцію знову.",
+        ]],
+        ["Контакти", [
+          "Питання щодо угоди, оплати й видалення даних надсилайте Власнику через контакти, вказані на сайті або в Telegram-каналі Автоохотника.",
+        ]],
+      ],
+    },
+    cs: {
+      title: "Uživatelská smlouva", date: "Znění ze dne 3. prosince 2026", back: "← Zpět na web",
+      keyTitle: "To nejdůležitější",
+      key: [
+        "Avtookhotnik je informační služba. Sbírá veřejné inzeráty a automaticky odhaduje ceny. Neprodává auta a neúčastní se obchodů.",
+        "Bot neslibuje ani nezaručuje žádný zisk. Tržní ceny, ceny při dalším prodeji a zisk jsou automatické odhady a mohou být chybné.",
+        "O koupi a prodeji rozhodujete sami a na vlastní odpovědnost. Před koupí si auto vždy prověřte osobně.",
+        "Platba je poplatek za přístup ke službě na určitou dobu, ne investice ani platba za výsledek.",
+      ],
+      sections: [
+        ["Obecná ustanovení", [
+          "Tato smlouva upravuje používání webu a Telegram upozornění služby Avtookhotnik (dále jen Služba). Službu poskytuje její provozovatel (dále jen Provozovatel).",
+          "Registrací, zaškrtnutím „Přijímám uživatelskou smlouvu“ nebo používáním Služby potvrzujete, že jste smlouvu přečetli, porozuměli jí a souhlasíte s ní. Pokud nesouhlasíte, neregistrujte se a Službu nepoužívejte.",
+          "Službu mohou používat osoby starší 18 let.",
+        ]],
+        ["Co Služba dělá", [
+          "Služba automaticky sbírá veřejně dostupné inzeráty a dražební položky z webů třetích stran (například Sauto.cz, Bazoš.cz, AutoScout24, Portál dražeb, Zoll-Auktion), porovnává ceny s podobnými inzeráty a ukazuje auta, která jsou podle výpočtu pod cenou trhu.",
+          "Služba ukazuje odhadované hodnoty: tržní cenu, možnou cenu a dobu dalšího prodeje, náklady a zisk, dále automatická upozornění na vady podle textu inzerátu a (pokud je zapnuto) hodnocení fotografií umělou inteligencí.",
+          "Služba není prodejcem, zprostředkovatelem, autobazarem, dražebníkem ani makléřem. Nevlastní auta z inzerátů, neprohlíží je a neúčastní se obchodů mezi vámi a prodejci. Se zdrojovými weby není propojena a nezastupuje je.",
+        ]],
+        ["Zisk není zaručen", [
+          "Služba neslibuje ani nezaručuje žádný zisk, příjem ani úsporu. Provozovatel nezaručuje, že auto koupíte, prodáte, a to rychle nebo za uvedenou cenu.",
+          "Všechny ceny, zisky, doby prodeje a procenta „pod trhem“ jsou automatické odhady podle nabídkových cen v inzerátech. Nejsou to prodejní ceny ani znalecký posudek. Skutečná cena, poptávka a náklady (opravy, daně, cla, registrace, doprava, poplatky) se mohou výrazně lišit.",
+          "Dřívější nálezy, příklady a výsledky jiných lidí, včetně reklam a videí, neznamenají, že dosáhnete stejného výsledku.",
+          "Další prodej aut je spojen s rizikem ztráty peněz. Investujte jen peníze, jejichž ztrátu si můžete dovolit.",
+          "Informace ve Službě nejsou finančním, investičním, právním, daňovým ani technickým poradenstvím.",
+        ]],
+        ["Přesnost dat a kontrola aut", [
+          "Data pocházejí od třetích stran a mohou být neúplná, zastaralá nebo chybná. Inzerát může být již prodaný, stažený, změněný nebo podvodný.",
+          "Automatická kontrola popisu a kontrola fotografií umělou inteligencí mohou vadu přehlédnout nebo se mýlit. Chybějící upozornění neznamená, že je auto v pořádku.",
+          "Před koupí si auto prověříte sami: doklady, VIN a historii, nájezd, zástavy a omezení, technický stav (prohlídka a diagnostika v servisu) a totožnost prodejce. Neposílejte zálohy neznámým lidem.",
+        ]],
+        ["Vaše odpovědnost", [
+          "O koupi, prodeji, dovozu a registraci aut rozhodujete sami a na vlastní odpovědnost.",
+          "S prodejci a pořadateli dražeb komunikujete sami. Služba jim nepíše vaším jménem.",
+          "Za dodržování zákonů, včetně daňových, odpovídáte sami. Pravidelný prodej aut za účelem zisku může vyžadovat živnostenské oprávnění a placení daní.",
+        ]],
+        ["Účet a pravidla používání", [
+          "Účet je osobní. Nesdílejte heslo ani přístup s dalšími lidmi a nesdílejte placený přístup.",
+          "Je zakázáno kopírovat a přeprodávat data Služby, hromadně je stahovat programy, obcházet ochranu a omezení přístupu nebo narušovat provoz Služby.",
+          "Při porušení těchto pravidel může Provozovatel přístup pozastavit nebo zrušit.",
+        ]],
+        ["Platba a přístup", [
+          "Cena a doba přístupu jsou uvedeny na webu nebo je sdělí Provozovatel. Přístup se zapne po zaplacení na zaplacené období.",
+          "Platba je poplatek za přístup k informační službě na určité období. Nezávisí na tom, zda auto najdete, koupíte nebo na něm vyděláte.",
+          "Otázky plateb a vrácení peněz řeší Provozovatel na žádost podle platných právních předpisů. Práva spotřebitele, která zákon nedovoluje omezit, zůstávají zachována.",
+        ]],
+        ["Provoz Služby", [
+          "Služba je poskytována „tak, jak je“. Provozovatel se snaží o její spolehlivý provoz, ale nezaručuje nepřetržitý chod, úplnost vyhledávání ani bezchybnost.",
+          "Zdrojové weby mohou měnit formát nebo omezit přístup, takže některé zdroje mohou dočasně či trvale přestat fungovat. Provozovatel může funkce měnit, přidávat a odebírat.",
+        ]],
+        ["Omezení odpovědnosti", [
+          "V rozsahu povoleném zákonem Provozovatel neodpovídá za ztráty, ušlý zisk, náklady na opravy, pokuty ani jinou škodu vzniklou používáním Služby nebo nemožností ji používat, chybami v datech a odhadech nebo obchody se třetími stranami.",
+          "Smlouva neomezuje odpovědnost, kterou podle zákona omezit nelze.",
+        ]],
+        ["Osobní údaje", [
+          "U účtu ukládáme: e-mail, datum registrace, stav a dobu přístupu, datum a verzi přijetí této smlouvy. Heslo uchovává Firebase (Google) pouze jako zabezpečený hash, Provozovatel ho nevidí.",
+          "Údaje slouží jen k provozu účtu a ke kontaktu ohledně přístupu a nejsou prodávány třetím stranám. O smazání účtu a údajů můžete Provozovatele požádat.",
+          "Značky ♥ ✓ ✕, jazyk a motiv se ukládají jen ve vašem prohlížeči.",
+        ]],
+        ["Změny smlouvy", [
+          "Provozovatel může smlouvu měnit. Nové znění se zveřejní na této stránce s datem. Po podstatných změnách vás web požádá o přijetí nového znění.",
+        ]],
+        ["Kontakt", [
+          "Dotazy ke smlouvě, platbám a smazání údajů posílejte Provozovateli přes kontakty uvedené na webu nebo v Telegram kanálu Avtookhotnik.",
+        ]],
+      ],
+    },
+  };
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const th = get("ah-theme");
+  if (th) document.documentElement.dataset.theme = th;
+
+  function pick() {
+    const q = new URLSearchParams(location.search).get("lang");
+    if (T[q]) return q;
+    const saved = get("ah-lang");
+    if (T[saved]) return saved;
+    for (const l of navigator.languages || [navigator.language || ""]) {
+      const c = String(l).slice(0, 2).toLowerCase();
+      if (c === "ru" || c === "be") return "ru";
+      if (c === "uk") return "uk";
+      if (c === "cs" || c === "sk") return "cs";
+      if (c === "en") return "en";
+    }
+    return "en";
+  }
+  let lang = pick();
+
+  function render() {
+    const L = T[lang];
+    document.documentElement.lang = lang;
+    document.title = `${L.title} — ${lang === "ru" || lang === "uk" ? "Автоохотник" : "Avtookhotnik"}`;
+    document.getElementById("title").textContent = L.title;
+    document.getElementById("date").textContent = L.date;
+    document.getElementById("back").textContent = L.back;
+    document.querySelectorAll(".lang").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    document.getElementById("body").innerHTML =
+      `<div class="key"><h2>${esc(L.keyTitle)}</h2><ul>${L.key.map((k) => `<li>${esc(k)}</li>`).join("")}</ul></div>` +
+      L.sections.map(([h, ps], i) => `<section id="s${i + 1}"><h2><span class="num">${i + 1}.</span>${esc(h)}</h2>` +
+        ps.map((p, j) => `<p><span class="num">${i + 1}.${j + 1}</span>${esc(p)}</p>`).join("") + `</section>`).join("") +
+      `<footer>${esc(L.date)} · v${VERSION}</footer>`;
+  }
+  document.querySelectorAll(".lang").forEach((b) => b.addEventListener("click", () => { lang = b.dataset.lang; set("ah-lang", lang); render(); }));
+  render();
+})();
+</script>
+</body>
+</html>

@@ -2,11 +2,16 @@
 // and closed data (Firestore, see firestore.rules). Active only when firebase-config.js sets
 // window.FIREBASE_CONFIG. Passwords never touch this code's storage: Firebase keeps only salted hashes.
 //
-// Flow: register → verification email → account created inactive → the admin activates it
-// (optionally until a date) → the feed and the calculator load from Firestore.
+// Flow: register (accepting the user agreement, terms.html) → verification email → account created inactive
+// → the admin activates it (optionally until a date) → the feed and the calculator load from Firestore.
+// Every user, old or new, must accept the current agreement (TERMS_VERSION) before the finds open;
+// the acceptance is saved in their record (terms_version, terms_accepted_at) and shown to the admin.
 // The admin can also open the feed to every verified user until a date (config/access.free_until).
 
 const CONFIG = window.FIREBASE_CONFIG;
+// The user agreement's version: the date in terms.html. Change both when the text changes materially,
+// and everyone is asked to accept the new version.
+const TERMS_VERSION = "2026-12-03";
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2";
 
 const TEXT = {
@@ -31,6 +36,11 @@ const TEXT = {
     errWeak: "Пароль слишком простой — выполните все требования.", errCreds: "Неверная почта или пароль.",
     errMany: "Слишком много попыток. Подождите несколько минут.", errNetwork: "Нет связи. Проверьте интернет.",
     errMismatch: "Пароли не совпадают.", errOther: "Не получилось ({code}).", errSetup: "Вход временно недоступен.",
+    termsAccept1: "Я принимаю", termsLinkAcc: "пользовательское соглашение", termsAccept2: " и подтверждаю, что мне есть 18 лет",
+    termsNote: "Главное: сервис не обещает и не гарантирует прибыль. Цены и прибыль — автоматические оценки. Решения о покупке вы принимаете сами и проверяете машину лично.",
+    errTerms: "Чтобы продолжить, примите пользовательское соглашение.", termsTitle: "Пользовательское соглашение",
+    termsGateText: "Чтобы открыть находки, прочитайте и примите пользовательское соглашение.", termsContinue: "Принять и продолжить",
+    termsFooter: "Пользовательское соглашение", colTerms: "Соглашение", termsOld: "старая версия",
   },
   en: {
     loginTitle: "Sign in", email: "Email", password: "Password", password2: "Repeat password", login: "Sign in",
@@ -53,6 +63,11 @@ const TEXT = {
     errWeak: "The password is too simple — meet all the requirements.", errCreds: "Wrong email or password.",
     errMany: "Too many attempts. Wait a few minutes.", errNetwork: "No connection. Check the internet.",
     errMismatch: "Passwords do not match.", errOther: "Something went wrong ({code}).", errSetup: "Sign-in is temporarily unavailable.",
+    termsAccept1: "I accept the", termsLinkAcc: "user agreement", termsAccept2: " and confirm I am 18 or older",
+    termsNote: "Key point: the service does not promise or guarantee any profit. Prices and profits are automatic estimates. You make buying decisions yourself and check every car in person.",
+    errTerms: "To continue, accept the user agreement.", termsTitle: "User agreement",
+    termsGateText: "To open the finds, read and accept the user agreement.", termsContinue: "Accept and continue",
+    termsFooter: "User agreement", colTerms: "Agreement", termsOld: "old version",
   },
   uk: {
     loginTitle: "Вхід", email: "Пошта", password: "Пароль", password2: "Повторіть пароль", login: "Увійти",
@@ -75,6 +90,11 @@ const TEXT = {
     errWeak: "Пароль занадто простий — виконайте всі вимоги.", errCreds: "Невірна пошта або пароль.",
     errMany: "Забагато спроб. Зачекайте кілька хвилин.", errNetwork: "Немає зв’язку. Перевірте інтернет.",
     errMismatch: "Паролі не збігаються.", errOther: "Не вдалося ({code}).", errSetup: "Вхід тимчасово недоступний.",
+    termsAccept1: "Я приймаю", termsLinkAcc: "угоду користувача", termsAccept2: " і підтверджую, що мені є 18 років",
+    termsNote: "Головне: сервіс не обіцяє й не гарантує прибуток. Ціни й прибуток — автоматичні оцінки. Рішення про купівлю ви ухвалюєте самі й перевіряєте авто особисто.",
+    errTerms: "Щоб продовжити, прийміть угоду користувача.", termsTitle: "Угода користувача",
+    termsGateText: "Щоб відкрити знахідки, прочитайте й прийміть угоду користувача.", termsContinue: "Прийняти й продовжити",
+    termsFooter: "Угода користувача", colTerms: "Угода", termsOld: "стара версія",
   },
   cs: {
     loginTitle: "Přihlášení", email: "E-mail", password: "Heslo", password2: "Heslo znovu", login: "Přihlásit se",
@@ -97,6 +117,11 @@ const TEXT = {
     errWeak: "Heslo je příliš jednoduché — splňte všechny požadavky.", errCreds: "Nesprávný e-mail nebo heslo.",
     errMany: "Příliš mnoho pokusů. Počkejte pár minut.", errNetwork: "Bez připojení. Zkontrolujte internet.",
     errMismatch: "Hesla se neshodují.", errOther: "Nepodařilo se ({code}).", errSetup: "Přihlášení je dočasně nedostupné.",
+    termsAccept1: "Přijímám", termsLinkAcc: "uživatelskou smlouvu", termsAccept2: " a potvrzuji, že mi je 18 let nebo více",
+    termsNote: "Hlavní bod: služba neslibuje ani nezaručuje žádný zisk. Ceny a zisky jsou automatické odhady. O koupi rozhodujete sami a každé auto si prověříte osobně.",
+    errTerms: "Pro pokračování přijměte uživatelskou smlouvu.", termsTitle: "Uživatelská smlouva",
+    termsGateText: "Pro zobrazení nálezů si přečtěte a přijměte uživatelskou smlouvu.", termsContinue: "Přijmout a pokračovat",
+    termsFooter: "Uživatelská smlouva", colTerms: "Smlouva", termsOld: "starší verze",
   },
 };
 
@@ -108,6 +133,12 @@ const t = (k, vars) => {
   for (const [a, b] of Object.entries(vars || {})) s = s.replace("{" + a + "}", b);
   return s;
 };
+
+// Acceptance given on this device (the registration checkbox), kept until the account record can store it:
+// the record is created only after the email is verified.
+const termsKey = (email) => "ah-terms:" + String(email || "").trim().toLowerCase();
+const termsLocal = (email) => { try { return localStorage.getItem(termsKey(email)) === TERMS_VERSION; } catch { return false; } };
+const termsRemember = (email) => { try { localStorage.setItem(termsKey(email), TERMS_VERSION); } catch { /* private mode */ } };
 
 // Password requirements, also enforced by Firebase (Authentication → Settings → Password policy).
 function passwordChecks(pw, email, pw2) {
@@ -191,6 +222,16 @@ async function main() {
   function msg() {
     return note ? `<div class="${noteOk ? "auth-ok" : "auth-err"}" role="status">${esc(note)}</div>` : "";
   }
+  function termsBox() {
+    return `<label class="chk" for="a-terms"><input type="checkbox" id="a-terms" ${form.terms ? "checked" : ""}>
+      <span>${esc(t("termsAccept1"))} <a href="terms.html?lang=${lang()}" target="_blank" rel="noopener">${esc(t("termsLinkAcc"))}</a>${esc(t("termsAccept2"))}</span></label>
+      <p class="terms-note">${esc(t("termsNote"))}</p>`;
+  }
+  const termsFields = () => ({ terms_version: TERMS_VERSION, terms_accepted_at: F.serverTimestamp() });
+  async function saveTerms(ref) {
+    // Fails only while the database still has the rules from before the agreement: the user is not locked out.
+    try { await F.updateDoc(ref, termsFields()); } catch (e) { console.warn("Agreement not saved: publish the new firestore.rules", e); }
+  }
   function rulesList(pw, email, pw2) {
     return `<ul class="pw-rules" id="pw-rules">${passwordChecks(pw, email, pw2).map(([k, ok]) => `<li class="${ok ? "ok" : ""}">${esc(t(k))}</li>`).join("")}</ul>`;
   }
@@ -207,13 +248,15 @@ async function main() {
         ${field("a-pw", "password", "password", 'autocomplete="current-password" required')}
         ${msg()}<button class="btn primary wide" type="submit">${esc(t("login"))}</button>
         <div class="auth-links"><button type="button" class="linkbtn" data-go="register">${esc(t("toRegister"))}</button>
-        <button type="button" class="linkbtn" data-go="reset">${esc(t("forgot"))}</button></div></form>`;
+        <button type="button" class="linkbtn" data-go="reset">${esc(t("forgot"))}</button>
+        <a href="terms.html?lang=${lang()}" target="_blank" rel="noopener">${esc(t("termsFooter"))}</a></div></form>`;
     } else if (screen === "register") {
       html = `<form class="auth-card" id="f-register" novalidate><h2>${esc(t("registerTitle"))}</h2>
         ${field("a-email", "email", "email", 'autocomplete="email" required')}
         ${field("a-pw", "password", "password", 'autocomplete="new-password" required')}
         ${field("a-pw2", "password", "password2", 'autocomplete="new-password" required')}
         ${rulesList(form.pw || "", form.email || "", form.pw2 || "")}
+        ${termsBox()}
         ${msg()}<button class="btn primary wide" type="submit">${esc(t("register"))}</button>
         <div class="auth-links"><button type="button" class="linkbtn" data-go="login">${esc(t("toLogin"))}</button></div></form>`;
     } else if (screen === "reset") {
@@ -226,6 +269,10 @@ async function main() {
         <button class="btn primary wide" data-act="verified">${esc(t("verifyDone"))}</button>
         <div class="auth-links"><button type="button" class="linkbtn" data-act="resend">${esc(t("verifyResend"))}</button>
         <button type="button" class="linkbtn" data-act="logout">${esc(t("logout"))}</button></div></div>`;
+    } else if (screen === "terms") {
+      html = `<div class="auth-card"><h2>${esc(t("termsTitle"))}</h2><p>${esc(t("termsGateText"))}</p>${termsBox()}${msg()}
+        <button class="btn primary wide" data-act="accept-terms">${esc(t("termsContinue"))}</button>
+        <div class="auth-links"><button type="button" class="linkbtn" data-act="logout">${esc(t("logout"))}</button></div></div>`;
     } else if (screen === "pending" || screen === "expired") {
       const until = form.until ? form.until.toLocaleDateString() : "";
       html = `<div class="auth-card"><h2>${esc(t(screen + "Title"))}</h2><p>${esc(t(screen + "Text", { email, date: until }))}</p>${msg()}
@@ -263,11 +310,19 @@ async function main() {
     } catch { admin = false; }
     const ref = F.doc(F.db, "users", current.uid);
     let snap = await F.getDoc(ref);
+    const accepted = termsLocal(current.email);
     if (!snap.exists()) {
-      await F.setDoc(ref, { email: current.email, created_at: F.serverTimestamp(), active: false });
+      const base = { email: current.email, created_at: F.serverTimestamp(), active: false };
+      try { await F.setDoc(ref, accepted ? { ...base, ...termsFields() } : base); }
+      catch (e) { if (!accepted) throw e; await F.setDoc(ref, base); }  // the database rules from before the agreement
       snap = await F.getDoc(ref);
     }
     const u = snap.data() || {};
+    // The current user agreement must be accepted before anything else (the admin is the owner).
+    if (!admin && u.terms_version !== TERMS_VERSION) {
+      if (!accepted) { granted = false; window.ahStop?.(); form.terms = false; screen = "terms"; render(); return; }
+      await saveTerms(ref);
+    }
     const until = u.until && u.until.toDate ? u.until.toDate() : null;
     let freeUntil = null;
     try {
@@ -305,8 +360,9 @@ async function main() {
         <button class="btn small" data-act="save-free">${esc(t("save"))}</button> <span class="u-saved free-saved"></span></div>
       <h2>${esc(t("adminTitle"))}</h2><p class="calc-msg">${esc(t("adminHint"))}</p>
       <div class="admin-table"><table><thead><tr><th>${esc(t("colEmail"))}</th><th>${esc(t("colCreated"))}</th>
-      <th>${esc(t("colActive"))}</th><th>${esc(t("colUntil"))}</th><th></th></tr></thead><tbody>
+      <th>${esc(t("colTerms"))}</th><th>${esc(t("colActive"))}</th><th>${esc(t("colUntil"))}</th><th></th></tr></thead><tbody>
       ${rows.map((r) => `<tr data-uid="${esc(r.id)}"><td>${esc(r.email)}</td><td>${esc(day(r.created_at))}</td>
+        <td>${r.terms_version ? esc(day(r.terms_accepted_at) + (r.terms_version !== TERMS_VERSION ? ` (${t("termsOld")})` : "")) : "—"}</td>
         <td><input type="checkbox" class="u-active" aria-label="${esc(t("colActive"))}" ${r.active ? "checked" : ""}></td>
         <td><input type="date" class="u-until" aria-label="${esc(t("colUntil"))}" value="${esc(day(r.until))}"></td>
         <td><button class="btn small" data-act="save-user">${esc(t("save"))}</button> <span class="u-saved"></span></td></tr>`).join("")}
@@ -339,8 +395,10 @@ async function main() {
     if (e.target.id === "a-email") form.email = e.target.value.trim();
     if (e.target.id === "a-pw") form.pw = e.target.value;
     if (e.target.id === "a-pw2") form.pw2 = e.target.value;
+    if (e.target.id === "a-terms") { form.terms = e.target.checked; return; }
     if (screen === "register" && $("pw-rules")) $("pw-rules").outerHTML = rulesList(form.pw || "", form.email || "", form.pw2 || "");
   });
+  document.addEventListener("change", (e) => { if (e.target.id === "a-terms") form.terms = e.target.checked; });
   document.addEventListener("submit", async (e) => {
     if (!box.contains(e.target)) return;
     e.preventDefault();
@@ -351,10 +409,12 @@ async function main() {
       if (e.target.id === "f-login") {
         await A.signInWithEmailAndPassword(A.auth, form.email || "", form.pw || "");
       } else if (e.target.id === "f-register") {
+        if (!form.terms) { note = t("errTerms"); render(); return; }
         if (!passwordChecks(form.pw || "", form.email || "", form.pw2 || "").every(([, ok]) => ok)) {
           note = (form.pw || "") !== (form.pw2 || "") ? t("errMismatch") : t("errWeak");
           render(); return;
         }
+        termsRemember(form.email);
         const cred = await A.createUserWithEmailAndPassword(A.auth, form.email || "", form.pw || "");
         await A.sendEmailVerification(cred.user, { url: location.origin + location.pathname });
       } else if (e.target.id === "f-reset") {
@@ -379,6 +439,13 @@ async function main() {
     if (act === "admin") { renderAdmin(); return; }
     if (act === "save-user") { saveUser(b.closest("tr")); return; }
     if (act === "save-free") { saveFree(); return; }
+    if (act === "accept-terms") {
+      if (!form.terms) { note = t("errTerms"); noteOk = false; render(); return; }
+      termsRemember(current.email);
+      b.disabled = true;
+      try { await check(); } catch (err) { note = errorText(err); noteOk = false; render(); }
+      return;
+    }
     if (act === "resend") {
       try { await A.sendEmailVerification(current, { url: location.origin + location.pathname }); note = t("verifySent"); noteOk = true; }
       catch (err) { note = errorText(err); noteOk = false; }

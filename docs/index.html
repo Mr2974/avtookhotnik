@@ -337,6 +337,11 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
 .pw-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12.5px; }
 .pw-rules li { color: var(--muted); } .pw-rules li.ok { color: var(--good); }
 .pw-rules li::before { content: "○ "; } .pw-rules li.ok::before { content: "✓ "; }
+.chk { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: var(--fg); cursor: pointer; }
+.chk input { flex: none; width: 19px; height: 19px; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
+.auth-card .terms-note { font-size: 12.5px; line-height: 1.45; background: var(--warn-soft); color: var(--fg); border-radius: 10px; padding: 8px 10px; }
+.auth-links a, .chk a { color: var(--accent); }
+.terms-foot { margin: 4px 0 0; font-size: 12.5px; } .terms-foot a { color: var(--muted); }
 .admin { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; }
 .admin h2 { margin: 0; font-size: 16px; }
 .admin-table { overflow-x: auto; }
@@ -427,6 +432,7 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
       </div>
 
       <footer id="footer"></footer>
+      <p class="terms-foot"><a id="terms-link" href="terms.html"></a></p>
     </main>
   </div>
 </div>
@@ -595,6 +601,7 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
       openAu: "Открыть лот", sortEnds: "Скоро заканчиваются", sortPotential: "Самая большая прибыль", srcPd: "Portál dražeb", srcZoll: "Zoll-Auktion",
       dd: "{n} д", hh: "{n} ч", mm: "{n} мин", repeated: "повторная дражба", voluntary: "добровольная", descTitle: "Описание",
       footer2: "Цены — запрашиваемые или стартовые, не цены сделок. Перед покупкой проверьте VIN, историю пробега и машину вживую. Продавцам и организаторам пишете вы сами. Отметки ♥ ✓ ✕ сохраняются только в этом браузере.",
+      termsLink: "Пользовательское соглашение",
       defects2: { no_keys: "нет ключей", read_description: "в заголовке «читайте описание»", brakes: "тормоза", export_only: "только на экспорт", hail: "градобой" },
     },
     en: {
@@ -620,6 +627,7 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
       openAu: "Open the lot", sortEnds: "Ending soon", sortPotential: "Biggest profit", srcPd: "Portál dražeb", srcZoll: "Zoll-Auktion",
       dd: "{n} d", hh: "{n} h", mm: "{n} min", repeated: "repeated auction", voluntary: "voluntary", descTitle: "Description",
       footer2: "Prices are asking or starting prices, not sale prices. Before buying, check the VIN, the mileage history and the car in person. You contact sellers and organisers yourself. The ♥ ✓ ✕ marks are saved in this browser only.",
+      termsLink: "User agreement",
       defects2: { no_keys: "no keys", read_description: "title says “read the description”", brakes: "brakes", export_only: "export only", hail: "hail damage" },
     },
     uk: {
@@ -645,6 +653,7 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
       openAu: "Відкрити лот", sortEnds: "Скоро закінчуються", sortPotential: "Найбільший прибуток", srcPd: "Portál dražeb", srcZoll: "Zoll-Auktion",
       dd: "{n} д", hh: "{n} год", mm: "{n} хв", repeated: "повторна дражба", voluntary: "добровільна", descTitle: "Опис",
       footer2: "Ціни — запитувані або стартові, а не ціни угод. Перед купівлею перевірте VIN, історію пробігу та авто наживо. Продавцям і організаторам пишете ви самі. Позначки ♥ ✓ ✕ зберігаються лише в цьому браузері.",
+      termsLink: "Угода користувача",
       defects2: { no_keys: "немає ключів", read_description: "у заголовку «читайте опис»", brakes: "гальма", export_only: "лише на експорт", hail: "градобій" },
     },
     cs: {
@@ -670,6 +679,7 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
       openAu: "Otevřít položku", sortEnds: "Brzy končí", sortPotential: "Největší zisk", srcPd: "Portál dražeb", srcZoll: "Zoll-Auktion",
       dd: "{n} d", hh: "{n} h", mm: "{n} min", repeated: "opakovaná dražba", voluntary: "dobrovolná", descTitle: "Popis",
       footer2: "Ceny jsou nabídkové nebo vyvolávací, ne prodejní. Před koupí si ověřte VIN, historii nájezdu a auto osobně. Prodejce a pořadatele kontaktujete sami. Značky ♥ ✓ ✕ se ukládají jen v tomto prohlížeči.",
+      termsLink: "Uživatelská smlouva",
       defects2: { no_keys: "bez klíčů", read_description: "v titulku „čtěte popis“", brakes: "brzdy", export_only: "jen na export", hail: "krupobití" },
     },
   };
@@ -772,6 +782,7 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
     document.querySelectorAll(".lang").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
     $("theme").title = t("themeT"); $("theme").setAttribute("aria-label", t("themeT"));
     $("footer").textContent = t("footer2");
+    $("terms-link").textContent = t("termsLink"); $("terms-link").href = "terms.html?lang=" + lang;
     if (noteKey) note(noteKey);
   }
 
