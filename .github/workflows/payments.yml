@@ -1,0 +1,125 @@
+name: Оплата — развернуть сервер платежей
+
+# Запустить один раз после того, как добавлены секреты (Actions → «Оплата — развернуть сервер платежей» →
+# Run workflow), и снова после смены секретов или цены. Разворачивает Cloudflare Worker из
+# avtookhotnik-core/payments, передаёт ему секреты и записывает его адрес в docs/pay-config.js —
+# после этого на сайте появляется кнопка «Оплатить».
+#
+# Секреты (Settings → Secrets and variables → Actions): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
+# NOWPAYMENTS_API_KEY, NOWPAYMENTS_IPN_SECRET, а также уже существующие FIREBASE_SERVICE_ACCOUNT и CORE_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      price:
+        description: "Цена месяца доступа, $"
+        default: "10"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: payments
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER: wrangler@4.164.0
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Проверить секреты
+        env:
+          S1: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          S2: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          S3: ${{ secrets.NOWPAYMENTS_API_KEY != '' }}
+          S4: ${{ secrets.NOWPAYMENTS_IPN_SECRET != '' }}
+          S5: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+          S6: ${{ secrets.CORE_TOKEN != '' }}
+          PRICE: ${{ inputs.price }}
+        run: |
+          miss=""
+          [ "$S1" = true ] || miss="$miss CLOUDFLARE_API_TOKEN"
+          [ "$S2" = true ] || miss="$miss CLOUDFLARE_ACCOUNT_ID"
+          [ "$S3" = true ] || miss="$miss NOWPAYMENTS_API_KEY"
+          [ "$S4" = true ] || miss="$miss NOWPAYMENTS_IPN_SECRET"
+          [ "$S5" = true ] || miss="$miss FIREBASE_SERVICE_ACCOUNT"
+          [ "$S6" = true ] || miss="$miss CORE_TOKEN"
+          if [ -n "$miss" ]; then
+            echo "::error::Не хватает секретов:$miss (Settings → Secrets and variables → Actions → New repository secret)"
+            exit 1
+          fi
+          if ! echo "$PRICE" | grep -Eq '^[0-9]+(\.[0-9]{1,2})?$'; then echo "::error::Цена должна быть числом, например 10"; exit 1; fi
+
+      - uses: actions/checkout@v4
+
+      - name: Код сервера оплаты из закрытого репозитория
+        uses: actions/checkout@v4
+        with:
+          repository: Mr2974/avtookhotnik-core
+          token: ${{ secrets.CORE_TOKEN }}
+          path: core
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Развернуть сервер оплаты (Cloudflare Worker)
+        working-directory: core/payments
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          PRICE: ${{ inputs.price }}
+        run: |
+          set -o pipefail
+          npx --yes "$WRANGLER" deploy --var "SITE_URL:$SITE_URL" --var "PRICE_USD:$PRICE" 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          if [ -z "$url" ]; then
+            echo "::error::Cloudflare не вернул адрес *.workers.dev. Откройте в Cloudflare раздел Workers & Pages один раз (он создаёт поддомен workers.dev) и запустите снова."
+            exit 1
+          fi
+          echo "PAY_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Передать секреты серверу оплаты
+        working-directory: core/payments
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+        run: |
+          umask 077
+          node -e 'const e = process.env; require("fs").writeFileSync("secrets.json", JSON.stringify({
+            FIREBASE_SERVICE_ACCOUNT: e.FIREBASE_SERVICE_ACCOUNT, NOWPAYMENTS_API_KEY: e.NOWPAYMENTS_API_KEY.trim(),
+            NOWPAYMENTS_IPN_SECRET: e.NOWPAYMENTS_IPN_SECRET.trim() }))'
+          npx --yes "$WRANGLER" secret bulk secrets.json
+          rm -f secrets.json
+
+      - name: Проверить, что сервер отвечает
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS "$PAY_URL/"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "::warning::Сервер оплаты пока не отвечает (новый адрес workers.dev может включаться несколько минут)."
+
+      - name: Включить оплату на сайте
+        env:
+          PRICE: ${{ inputs.price }}
+        run: |
+          cat > docs/pay-config.js <<EOF
+          // Payments: the address of the payment Worker (avtookhotnik-core/payments). Written by the "Оплата" workflow
+          // after it deploys the Worker; while url is empty the site shows no payment button.
+          window.PAYMENTS = { url: "$PAY_URL", price: $PRICE };
+          EOF
+          git add docs/pay-config.js
+          if git diff --cached --quiet; then echo "Адрес и цена не изменились"; exit 0; fi
+          git config user.name "avtookhotnik-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Оплата: адрес сервера платежей и цена"
+          git pull --rebase -q
+          git push -q
+          echo "Оплата включена: $PAY_URL"
