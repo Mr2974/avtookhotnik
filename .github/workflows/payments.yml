@@ -7,8 +7,8 @@ name: Оплата — развернуть сервер платежей
 #
 # Секреты (Settings → Secrets and variables → Actions): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
 # NOWPAYMENTS_API_KEY, NOWPAYMENTS_IPN_SECRET, а также уже существующие FIREBASE_SERVICE_ACCOUNT и CORE_TOKEN.
-# Оплата картой (Stripe), по желанию: STRIPE_SECRET_KEY (sk_live_… или sk_test_…) и STRIPE_WEBHOOK_SECRET (whsec_…
-# вебхука <адрес сервера>/stripe). С ними на сайте появляется кнопка «Оплатить картой».
+# Оплата картой (Stripe), по желанию: STRIPE_SECRET_KEY (только боевой sk_live_…) и STRIPE_WEBHOOK_SECRET (whsec_…
+# боевого вебхука <адрес сервера>/stripe). С ними на сайте появляется кнопка «Оплатить картой».
 on:
   workflow_dispatch:
     inputs:
@@ -63,7 +63,7 @@ jobs:
           else
             case "$sk" in
               sk_live_*|rk_live_*) echo "Оплата картой: боевой ключ Stripe" ;;
-              sk_test_*|rk_test_*) echo "::notice::Оплата картой: ТЕСТОВЫЙ ключ Stripe — деньги не списываются, для пробы карта 4242 4242 4242 4242" ;;
+              sk_test_*|rk_test_*) echo "::error::В STRIPE_SECRET_KEY тестовый ключ (sk_test_…). Нужен боевой Secret key (sk_live_…): в Stripe выйдите из Test mode / Sandbox (боевой режим) → Developers → API keys"; exit 1 ;;
               pk_*) echo "::error::В STRIPE_SECRET_KEY вставлен публичный ключ (pk_…). Нужен Secret key (sk_live_…) из Developers → API keys"; exit 1 ;;
               *) echo "::error::STRIPE_SECRET_KEY не похож на ключ Stripe (должен начинаться с sk_live_ или sk_test_)"; exit 1 ;;
             esac
