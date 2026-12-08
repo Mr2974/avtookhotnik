@@ -356,6 +356,14 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
 .admin-table { overflow-x: auto; }
 .admin-table table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .admin-table th, .admin-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.admin-table .st { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+.admin-table .st.ok { background: var(--good-soft); color: var(--good); }
+.admin-table .st.trial { background: var(--accent-soft); color: var(--accent); }
+.admin-table .st.off { background: var(--bad-soft); color: var(--bad); }
+.admin-table tr.gone td { opacity: .45; }
+.admin-table tr.gone td:first-child { text-decoration: line-through; }
+.btn.danger { color: var(--bad); }
+.free-warn { background: var(--warn-soft); color: var(--fg); border-radius: 10px; padding: 8px 10px; font-size: 13px; margin: 6px 0; }
 .admin-table input[type="date"] { font: 13px var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
 </style>
 </head>

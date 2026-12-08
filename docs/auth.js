@@ -59,7 +59,8 @@ const TEXT = {
     pendingTitle: "Аккаунт ждёт активации", pendingText: "Аккаунт {email} создан. Доступ к находкам откроется после активации — напишите владельцу сервиса.",
     expiredTitle: "Доступ закончился", expiredText: "Доступ для {email} действовал до {date}. Чтобы продлить, напишите владельцу сервиса.",
     checkAgain: "Проверить снова", logout: "Выйти", checking: "Проверяю доступ…", users: "Пользователи",
-    adminTitle: "Пользователи", adminHint: "Включите доступ после оплаты. «До» — последний день доступа; пусто — без срока.",
+    adminTitle: "Пользователи", adminHint: "Доступ закрывается сам, когда кончается пробный период или оплаченный месяц, — дальше только по оплате. Вручную: галочка «Доступ» и дата «До» (пусто — без срока) или «Удалить».",
+    colState: "Статус", stAdmin: "админ", stForever: "открыт без срока", stOpen: "открыт до {date}", stTrial: "пробный до {date}", stEnded: "закрыт — доступ кончился {date}", stTrialEnded: "закрыт — пробный кончился {date}", stNoTrial: "закрыт — без пробного (почта удалялась)", stClosed: "закрыт", delBtn: "Удалить", delConfirm: "Удалить {email}?\n\nУдалятся аккаунт, вход и доступ. Платежи останутся в истории. Если человек зарегистрируется снова с этой почтой, бесплатных 3 дней не будет — только оплата.", delDone: "удалён", delNoLogin: "запись удалена, вход пока нет — запустите заново «Оплата — развернуть сервер платежей»", freeOn: "Сейчас всем открыт бесплатный доступ до {date}: пробный период и оплата не действуют. Очистите дату и сохраните, чтобы доступ снова был только по оплате.",
     colEmail: "Почта", colCreated: "Создан", colActive: "Доступ", colUntil: "До", save: "Сохранить", saved: "Сохранено",
     freeTitle: "Бесплатный доступ для всех", freeHint: "Пока дата не прошла, все, кто подтвердил почту, видят находки без активации. Пусто — выключено.", freeUntil: "до",
     errInvalidEmail: "Неверный формат почты.", errInUse: "Аккаунт с этой почтой уже есть — войдите или сбросьте пароль.",
@@ -88,7 +89,8 @@ const TEXT = {
     pendingTitle: "Your account is waiting for activation", pendingText: "The account {email} is created. Access to the finds opens once it is activated — contact the service owner.",
     expiredTitle: "Access has ended", expiredText: "Access for {email} was valid until {date}. Contact the service owner to extend it.",
     checkAgain: "Check again", logout: "Sign out", checking: "Checking access…", users: "Users",
-    adminTitle: "Users", adminHint: "Turn access on after payment. \"Until\" is the last day of access; empty means no end date.",
+    adminTitle: "Users", adminHint: "Access closes by itself when the trial or the paid month ends; after that, only payment opens it. By hand: the \"Access\" box and the \"Until\" date (empty = no end), or \"Delete\".",
+    colState: "Status", stAdmin: "admin", stForever: "open, no end", stOpen: "open until {date}", stTrial: "trial until {date}", stEnded: "closed — access ended {date}", stTrialEnded: "closed — trial ended {date}", stNoTrial: "closed — no trial (email was deleted)", stClosed: "closed", delBtn: "Delete", delConfirm: "Delete {email}?\n\nThe account, sign-in and access are deleted. Payments stay in the history. If the person registers again with this email, there are no free 3 days — payment only.", delDone: "deleted", delNoLogin: "record deleted, sign-in not yet — run \"Оплата — развернуть сервер платежей\" again", freeOn: "Free access is open to everyone until {date}: the trial and payment do not apply. Clear the date and save to make access paid-only again.",
     colEmail: "Email", colCreated: "Created", colActive: "Access", colUntil: "Until", save: "Save", saved: "Saved",
     freeTitle: "Free access for everyone", freeHint: "Until this date, everyone with a verified email sees the finds without activation. Empty = off.", freeUntil: "until",
     errInvalidEmail: "Invalid email format.", errInUse: "An account with this email exists — sign in or reset the password.",
@@ -117,7 +119,8 @@ const TEXT = {
     pendingTitle: "Акаунт чекає на активацію", pendingText: "Акаунт {email} створено. Доступ до знахідок відкриється після активації — напишіть власнику сервісу.",
     expiredTitle: "Доступ закінчився", expiredText: "Доступ для {email} діяв до {date}. Щоб продовжити, напишіть власнику сервісу.",
     checkAgain: "Перевірити ще раз", logout: "Вийти", checking: "Перевіряю доступ…", users: "Користувачі",
-    adminTitle: "Користувачі", adminHint: "Увімкніть доступ після оплати. «До» — останній день доступу; порожньо — без строку.",
+    adminTitle: "Користувачі", adminHint: "Доступ закривається сам, коли закінчується пробний період або оплачений місяць, — далі лише за оплатою. Вручну: позначка «Доступ» і дата «До» (порожньо — без строку) або «Видалити».",
+    colState: "Статус", stAdmin: "адмін", stForever: "відкрито без строку", stOpen: "відкрито до {date}", stTrial: "пробний до {date}", stEnded: "закрито — доступ скінчився {date}", stTrialEnded: "закрито — пробний скінчився {date}", stNoTrial: "закрито — без пробного (пошту видаляли)", stClosed: "закрито", delBtn: "Видалити", delConfirm: "Видалити {email}?\n\nВидаляться акаунт, вхід і доступ. Платежі залишаться в історії. Якщо людина зареєструється знову з цією поштою, безкоштовних 3 днів не буде — лише оплата.", delDone: "видалено", delNoLogin: "запис видалено, вхід ще ні — запустіть знову «Оплата — развернуть сервер платежей»", freeOn: "Зараз усім відкрито безкоштовний доступ до {date}: пробний період і оплата не діють. Очистіть дату й збережіть, щоб доступ знову був лише за оплатою.",
     colEmail: "Пошта", colCreated: "Створено", colActive: "Доступ", colUntil: "До", save: "Зберегти", saved: "Збережено",
     freeTitle: "Безкоштовний доступ для всіх", freeHint: "Поки дата не минула, усі, хто підтвердив пошту, бачать знахідки без активації. Порожньо — вимкнено.", freeUntil: "до",
     errInvalidEmail: "Невірний формат пошти.", errInUse: "Акаунт з цією поштою вже є — увійдіть або скиньте пароль.",
@@ -146,7 +149,8 @@ const TEXT = {
     pendingTitle: "Účet čeká na aktivaci", pendingText: "Účet {email} je vytvořený. Přístup k nálezům se otevře po aktivaci — napište provozovateli služby.",
     expiredTitle: "Přístup skončil", expiredText: "Přístup pro {email} platil do {date}. Pro prodloužení napište provozovateli služby.",
     checkAgain: "Zkontrolovat znovu", logout: "Odhlásit se", checking: "Ověřuji přístup…", users: "Uživatelé",
-    adminTitle: "Uživatelé", adminHint: "Po zaplacení zapněte přístup. „Do“ je poslední den přístupu; prázdné = bez omezení.",
+    adminTitle: "Uživatelé", adminHint: "Přístup se zavře sám, když skončí zkušební doba nebo zaplacený měsíc — dál jen po zaplacení. Ručně: zaškrtnutí „Přístup“ a datum „Do“ (prázdné = bez omezení), nebo „Smazat“.",
+    colState: "Stav", stAdmin: "admin", stForever: "otevřeno bez omezení", stOpen: "otevřeno do {date}", stTrial: "zkušební do {date}", stEnded: "zavřeno — přístup skončil {date}", stTrialEnded: "zavřeno — zkušební doba skončila {date}", stNoTrial: "zavřeno — bez zkušební doby (e-mail byl smazán)", stClosed: "zavřeno", delBtn: "Smazat", delConfirm: "Smazat {email}?\n\nSmaže se účet, přihlášení i přístup. Platby zůstanou v historii. Pokud se člověk s tímto e-mailem zaregistruje znovu, 3 dny zdarma nedostane — jen placený přístup.", delDone: "smazáno", delNoLogin: "záznam smazán, přihlášení zatím ne — spusťte znovu „Оплата — развернуть сервер платежей“", freeOn: "Teď je přístup zdarma otevřený všem do {date}: zkušební doba ani platba neplatí. Vymažte datum a uložte, aby byl přístup zase jen placený.",
     colEmail: "E-mail", colCreated: "Vytvořen", colActive: "Přístup", colUntil: "Do", save: "Uložit", saved: "Uloženo",
     freeTitle: "Přístup zdarma pro všechny", freeHint: "Do tohoto data vidí nálezy každý s ověřeným e-mailem i bez aktivace. Prázdné = vypnuto.", freeUntil: "do",
     errInvalidEmail: "Neplatný formát e-mailu.", errInUse: "Účet s tímto e-mailem už existuje — přihlaste se nebo obnovte heslo.",
@@ -166,6 +170,9 @@ const TEXT = {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lang = () => (TEXT[document.documentElement.lang] ? document.documentElement.lang : "ru");
+// SHA-256 of the lowercased email, hex: the id of its trial_used record (the same in firestore.rules and the Worker).
+const emailKey = async (email) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(email).trim().toLowerCase())))]
+  .map((b) => b.toString(16).padStart(2, "0")).join("");
 const t = (k, vars) => {
   let s = (TEXT[lang()] || TEXT.ru)[k] ?? TEXT.ru[k] ?? k;
   for (const [a, b] of Object.entries(vars || {})) s = s.replace("{" + a + "}", b);
@@ -457,8 +464,11 @@ async function main() {
     } catch { freeUntil = null; }
     const now = new Date();
     const created = u.created_at && u.created_at.toDate ? u.created_at.toDate() : null;
+    // an email whose account the admin deleted gets no new trial (trial_used, checked by the rules too)
+    let trialUsed = false;
+    try { trialUsed = (await F.getDoc(F.doc(F.db, "trial_used", await emailKey(current.email)))).exists(); } catch { trialUsed = false; }
     // a creation time far in the future (a forged record) gives no trial; a few minutes of clock skew is fine
-    const trialEnd = created && created.getTime() < now.getTime() + 3600e3 ? new Date(created.getTime() + TRIAL_DAYS * 864e5) : null;
+    const trialEnd = !trialUsed && created && created.getTime() < now.getTime() + 3600e3 ? new Date(created.getTime() + TRIAL_DAYS * 864e5) : null;
     const paidOk = u.active === true && (!until || until > now);
     const freeOk = !!freeUntil && freeUntil > now;
     const trialOk = !!trialEnd && trialEnd > now;
@@ -477,7 +487,8 @@ async function main() {
     granted = false; window.ahStop?.(); checkAt(null);
     form.until = until;
     if (paying()) { screen = "paying"; render(); startPayPoll(); return; }
-    screen = u.active === true && until ? "expired" : trialEnd ? "trialEnd" : "pending";
+    // paid (or admin-given) access that has ended — the Worker also unticks "active" then
+    screen = until && until <= now ? "expired" : trialEnd ? "trialEnd" : "pending";
     if (screen === "trialEnd") form.until = trialEnd;
     render();
   }
@@ -492,29 +503,51 @@ async function main() {
     const rows = snaps.docs.map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => ((b.created_at && b.created_at.seconds) || 0) - ((a.created_at && a.created_at.seconds) || 0));
     const day = (ts) => (ts && ts.toDate ? ts.toDate().toISOString().slice(0, 10) : "");
-    // the admin has access without any limit; for an activated or paid account the trial no longer matters
+    const self = (r) => !!(r.email && current && r.email === current.email);
     const trialDay = (r) => {
-      if (r.email && current && r.email === current.email) return t("adminSelf");
+      if (self(r)) return t("adminSelf");
       if (!r.created_at || !r.created_at.toDate) return "—";
-      const end = new Date(r.created_at.toDate().getTime() + TRIAL_DAYS * 864e5);
-      return end.toISOString().slice(0, 10) + (end > new Date() && r.active !== true ? " ✓" : "");
+      return new Date(r.created_at.toDate().getTime() + TRIAL_DAYS * 864e5).toISOString().slice(0, 10);
+    };
+    // emails of deleted accounts: registering again gives no trial
+    let used = new Set();
+    try { used = new Set((await F.getDocs(F.collection(F.db, "trial_used"))).docs.map((d) => d.id)); } catch { used = new Set(); }
+    await Promise.all(rows.map(async (r) => { r.trialUsed = !!r.email && used.has(await emailKey(r.email)); }));
+    // the same reasons as the database rules: admin, open (with or without an end date), trial, closed
+    const now = new Date();
+    const status = (r) => {
+      if (self(r)) return ["ok", t("stAdmin")];
+      const until = r.until && r.until.toDate ? r.until.toDate() : null;
+      if (r.active === true && !until) return ["ok", t("stForever")];
+      if (r.active === true && until > now) return ["ok", t("stOpen", { date: until.toLocaleDateString(lang()) })];
+      const created = r.created_at && r.created_at.toDate ? r.created_at.toDate() : null;
+      const tEnd = created ? new Date(created.getTime() + TRIAL_DAYS * 864e5) : null;
+      if (!r.trialUsed && tEnd && tEnd > now && created.getTime() < now.getTime() + 3600e3) return ["trial", t("stTrial", { date: when(tEnd) })];
+      if (until && until <= now) return ["off", t("stEnded", { date: until.toLocaleDateString(lang()) })];
+      if (r.trialUsed) return ["off", t("stNoTrial")];
+      if (tEnd) return ["off", t("stTrialEnded", { date: when(tEnd) })];
+      return ["off", t("stClosed")];
     };
     let free = null;
     try { const acc = await F.getDoc(F.doc(F.db, "config", "access")); free = acc.exists() ? acc.data().free_until : null; } catch { free = null; }
+    const freeOn = free && free.toDate && free.toDate() > now;
     panel.innerHTML = `<h2>${esc(t("freeTitle"))}</h2><p class="calc-msg">${esc(t("freeHint"))}</p>
+      ${freeOn ? `<p class="free-warn" role="alert">${esc(t("freeOn", { date: free.toDate().toLocaleDateString(lang()) }))}</p>` : ""}
       <div class="acts" data-free="1"><label class="fld" style="flex-direction:row;display:flex;align-items:center;gap:8px">${esc(t("freeUntil"))}
         <input type="date" class="free-until" value="${esc(day(free))}"></label>
         <button class="btn small" data-act="save-free">${esc(t("save"))}</button> <span class="u-saved free-saved"></span></div>
       <h2>${esc(t("adminTitle"))}</h2><p class="calc-msg">${esc(t("adminHint"))} ${esc(t("adminTrialHint"))}</p>
-      <div class="admin-table"><table><thead><tr><th>${esc(t("colEmail"))}</th><th>${esc(t("colCreated"))}</th><th>${esc(t("colTrial"))}</th>
+      <div class="admin-table"><table><thead><tr><th>${esc(t("colEmail"))}</th><th>${esc(t("colState"))}</th><th>${esc(t("colCreated"))}</th><th>${esc(t("colTrial"))}</th>
       <th>${esc(t("colTerms"))}</th><th>${esc(t("colPaid"))}</th><th>${esc(t("colActive"))}</th><th>${esc(t("colUntil"))}</th><th></th></tr></thead><tbody>
-      ${rows.map((r) => `<tr data-uid="${esc(r.id)}"><td>${esc(r.email)}</td><td>${esc(day(r.created_at))}</td>
+      ${rows.map((r) => { const [cls, st] = status(r); return `<tr data-uid="${esc(r.id)}" data-email="${esc(r.email || "")}"><td>${esc(r.email)}</td>
+        <td><span class="st ${cls}">${esc(st)}</span></td><td>${esc(day(r.created_at))}</td>
         <td>${esc(trialDay(r))}</td>
         <td>${r.terms_version ? esc(day(r.terms_accepted_at) + (r.terms_version !== TERMS_VERSION ? ` (${t("termsOld")})` : "")) : "—"}</td>
         <td>${esc(day(r.last_paid_at) || "—")}</td>
         <td><input type="checkbox" class="u-active" aria-label="${esc(t("colActive"))}" ${r.active ? "checked" : ""}></td>
         <td><input type="date" class="u-until" aria-label="${esc(t("colUntil"))}" value="${esc(day(r.until))}"></td>
-        <td><button class="btn small" data-act="save-user">${esc(t("save"))}</button> <span class="u-saved"></span></td></tr>`).join("")}
+        <td><button class="btn small" data-act="save-user">${esc(t("save"))}</button>
+          ${self(r) ? "" : `<button class="btn small danger" data-act="del-user">${esc(t("delBtn"))}</button>`} <span class="u-saved"></span></td></tr>`; }).join("")}
       </tbody></table></div>${await paymentsTable(day)}`;
   }
 
@@ -542,6 +575,29 @@ async function main() {
       await F.updateDoc(F.doc(F.db, "users", tr.dataset.uid), { active, until });
       out.textContent = t("saved");
     } catch (e) { out.textContent = errorText(e); }
+  }
+
+  // Through the payment Worker (deletes the sign-in account too); before the Worker is updated, only the record here.
+  async function deleteUser(tr) {
+    const uid = tr.dataset.uid, email = tr.dataset.email;
+    if (!confirm(t("delConfirm", { email }))) return;
+    const out = tr.querySelector(".u-saved");
+    tr.querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
+    out.textContent = "…";
+    let done = null;
+    if (PAY) { try { done = await payApi("/admin/delete", { uid }); } catch (e) { console.warn("delete through the payment server:", e); } }
+    try {
+      if (!done) {
+        try { await F.setDoc(F.doc(F.db, "trial_used", await emailKey(email)), { deleted_at: F.serverTimestamp() }); }
+        catch (e) { console.warn("trial mark not saved: publish the new firestore.rules", e); }
+        await F.deleteDoc(F.doc(F.db, "users", uid));
+      }
+      tr.classList.add("gone");
+      out.textContent = done && done.auth_deleted ? t("delDone") : t("delNoLogin");
+    } catch (e) {
+      out.textContent = errorText(e);
+      tr.querySelectorAll("button, input").forEach((x) => { x.disabled = false; });
+    }
   }
 
   async function saveFree() {
@@ -602,6 +658,7 @@ async function main() {
     if (act === "logout") { granted = false; admin = false; $("admin").hidden = true; await A.signOut(A.auth); return; }
     if (act === "admin") { renderAdmin(); return; }
     if (act === "save-user") { saveUser(b.closest("tr")); return; }
+    if (act === "del-user") { deleteUser(b.closest("tr")); return; }
     if (act === "save-free") { saveFree(); return; }
     if (act === "pay" || act === "pay-card") { b.disabled = true; await payStart(act === "pay-card" ? "card" : "crypto"); b.disabled = false; return; }
     if (act === "pay-menu") { payMenu = !payMenu; renderAccount(); return; }
