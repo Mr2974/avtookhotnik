@@ -7,6 +7,8 @@ name: Оплата — развернуть сервер платежей
 #
 # Секреты (Settings → Secrets and variables → Actions): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
 # NOWPAYMENTS_API_KEY, NOWPAYMENTS_IPN_SECRET, а также уже существующие FIREBASE_SERVICE_ACCOUNT и CORE_TOKEN.
+# Оплата картой (Stripe), по желанию: STRIPE_SECRET_KEY (sk_live_… или sk_test_…) и STRIPE_WEBHOOK_SECRET (whsec_…
+# вебхука <адрес сервера>/stripe). С ними на сайте появляется кнопка «Оплатить картой».
 on:
   workflow_dispatch:
     inputs:
@@ -37,6 +39,8 @@ jobs:
           S4: ${{ secrets.NOWPAYMENTS_IPN_SECRET != '' }}
           S5: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
           S6: ${{ secrets.CORE_TOKEN != '' }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           PRICE: ${{ inputs.price }}
         run: |
           miss=""
@@ -51,6 +55,24 @@ jobs:
             exit 1
           fi
           if ! echo "$PRICE" | grep -Eq '^[0-9]+(\.[0-9]{1,2})?$'; then echo "::error::Цена должна быть числом, например 10"; exit 1; fi
+          # Stripe: only the kind of key is checked and printed, never the key itself
+          sk=$(printf %s "$STRIPE_SECRET_KEY" | tr -d '[:space:]'); wh=$(printf %s "$STRIPE_WEBHOOK_SECRET" | tr -d '[:space:]')
+          if [ -z "$sk" ]; then
+            echo "Оплата картой выключена: нет секрета STRIPE_SECRET_KEY"
+            [ -z "$wh" ] || echo "::warning::STRIPE_WEBHOOK_SECRET задан, но без STRIPE_SECRET_KEY оплата картой не работает"
+          else
+            case "$sk" in
+              sk_live_*|rk_live_*) echo "Оплата картой: боевой ключ Stripe" ;;
+              sk_test_*|rk_test_*) echo "::notice::Оплата картой: ТЕСТОВЫЙ ключ Stripe — деньги не списываются, для пробы карта 4242 4242 4242 4242" ;;
+              pk_*) echo "::error::В STRIPE_SECRET_KEY вставлен публичный ключ (pk_…). Нужен Secret key (sk_live_…) из Developers → API keys"; exit 1 ;;
+              *) echo "::error::STRIPE_SECRET_KEY не похож на ключ Stripe (должен начинаться с sk_live_ или sk_test_)"; exit 1 ;;
+            esac
+            if [ -z "$wh" ]; then
+              echo "::warning::Нет STRIPE_WEBHOOK_SECRET: оплата картой будет засчитываться проверкой сайта и раз в 15 минут, без мгновенного уведомления от Stripe"
+            else
+              case "$wh" in whsec_*) echo "Вебхук Stripe: секрет подписи задан" ;; *) echo "::error::STRIPE_WEBHOOK_SECRET должен начинаться с whsec_ (Signing secret вебхука)"; exit 1 ;; esac
+            fi
+          fi
 
       - uses: actions/checkout@v4
 
@@ -72,9 +94,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           PRICE: ${{ inputs.price }}
+          # cards are on only while the GitHub secret exists (a key left on the Worker from before does not count)
+          CARDS: ${{ secrets.STRIPE_SECRET_KEY != '' && 'on' || 'off' }}
         run: |
           set -o pipefail
-          npx --yes "$WRANGLER" deploy --var "SITE_URL:$SITE_URL" --var "PRICE_USD:$PRICE" 2>&1 | tee deploy.log
+          npx --yes "$WRANGLER" deploy --var "SITE_URL:$SITE_URL" --var "PRICE_USD:$PRICE" --var "CARDS:$CARDS" 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
           if [ -z "$url" ]; then
             echo "::error::Cloudflare не вернул адрес *.workers.dev. Откройте в Cloudflare раздел Workers & Pages один раз (он создаёт поддомен workers.dev) и запустите снова."
@@ -90,21 +114,36 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
           NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
         run: |
           umask 077
-          node -e 'const e = process.env; require("fs").writeFileSync("secrets.json", JSON.stringify({
+          node -e 'const e = process.env, s = {
             FIREBASE_SERVICE_ACCOUNT: e.FIREBASE_SERVICE_ACCOUNT, NOWPAYMENTS_API_KEY: e.NOWPAYMENTS_API_KEY.trim(),
-            NOWPAYMENTS_IPN_SECRET: e.NOWPAYMENTS_IPN_SECRET.trim() }))'
+            NOWPAYMENTS_IPN_SECRET: e.NOWPAYMENTS_IPN_SECRET.trim() };
+            for (const k of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]) { const v = (e[k] || "").replace(/\s+/g, ""); if (v) s[k] = v; }
+            require("fs").writeFileSync("secrets.json", JSON.stringify(s))'
           npx --yes "$WRANGLER" secret bulk secrets.json
           rm -f secrets.json
 
       - name: Проверить, что сервер отвечает
+        env:
+          CARD_WANTED: ${{ secrets.STRIPE_SECRET_KEY != '' }}
         run: |
+          card=false
           for i in $(seq 1 12); do
-            if curl -fsS "$PAY_URL/"; then echo; exit 0; fi
+            if out=$(curl -fsS "$PAY_URL/"); then
+              echo "$out"
+              # the new secrets reach the Worker within seconds; until then it may still say card:false
+              if [ "$CARD_WANTED" = true ] && ! echo "$out" | grep -q '"card":true'; then sleep 10; continue; fi
+              echo "$out" | grep -q '"card":true' && card=true
+              echo "CARD=$card" >> "$GITHUB_ENV"
+              exit 0
+            fi
             sleep 10
           done
-          echo "::warning::Сервер оплаты пока не отвечает (новый адрес workers.dev может включаться несколько минут)."
+          echo "CARD=$CARD_WANTED" >> "$GITHUB_ENV"
+          echo "::warning::Сервер оплаты пока не отвечает или ещё не видит ключ Stripe (новый адрес workers.dev может включаться несколько минут)."
 
       - name: Включить оплату на сайте
         env:
@@ -113,7 +152,7 @@ jobs:
           cat > docs/pay-config.js <<EOF
           // Payments: the address of the payment Worker (avtookhotnik-core/payments). Written by the "Оплата" workflow
           // after it deploys the Worker; while url is empty the site shows no payment button.
-          window.PAYMENTS = { url: "$PAY_URL", price: $PRICE };
+          window.PAYMENTS = { url: "$PAY_URL", price: $PRICE, card: $CARD };
           EOF
           git add docs/pay-config.js
           if git diff --cached --quiet; then echo "Адрес и цена не изменились"; exit 0; fi
@@ -123,3 +162,4 @@ jobs:
           git pull --rebase -q
           git push -q
           echo "Оплата включена: $PAY_URL"
+          if [ "$CARD" = true ]; then echo "Оплата картой включена. Адрес вебхука для Stripe: $PAY_URL/stripe"; fi

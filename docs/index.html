@@ -350,6 +350,7 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
 .spin { flex: none; width: 15px; height: 15px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) { .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } } }
 .acct-until { font-size: 12.5px; color: rgba(255, 255, 255, .75); }
+.acct-pay { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }
 .admin { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; }
 .admin h2 { margin: 0; font-size: 16px; }
 .admin-table { overflow-x: auto; }

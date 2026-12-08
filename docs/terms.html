@@ -79,10 +79,10 @@ footer { color: var(--muted); font-size: 13px; }
 
 <script>
 (() => {
-  const VERSION = "2026-12-04";
+  const VERSION = "2026-12-08";
   const T = {
     ru: {
-      title: "Пользовательское соглашение", date: "Редакция от 4 декабря 2026 г.", back: "← На сайт",
+      title: "Пользовательское соглашение", date: "Редакция от 8 декабря 2026 г.", back: "← На сайт",
       keyTitle: "Главное коротко",
       key: [
         "Автоохотник — информационный сервис. Он собирает публичные объявления и автоматически оценивает цены. Он не продаёт машины и не участвует в сделках.",
@@ -125,8 +125,9 @@ footer { color: var(--muted); font-size: 13px; }
         ]],
         ["Оплата и доступ", [
           "Каждый новый аккаунт получает бесплатный пробный период — 3 дня (72 часа) с момента регистрации. Пробный период даётся один раз на человека; создавать несколько аккаунтов ради новых пробных периодов нельзя. После него доступ платный.",
-          "Стоимость доступа указана на сайте. Оплата принимается в криптовалюте через платёжный сервис NOWPayments. Доступ включается автоматически после того, как сеть подтвердит платёж, и действует ровно 1 календарный месяц с момента оплаты. Если доступ ещё действует, новый месяц добавляется к его концу.",
+          "Стоимость доступа указана на сайте. Оплата принимается банковской картой через платёжный сервис Stripe или в криптовалюте через платёжный сервис NOWPayments. Доступ включается автоматически после подтверждения платежа (для криптовалюты — после подтверждения сетью) и действует ровно 1 календарный месяц с момента оплаты. Если доступ ещё действует, новый месяц добавляется к его концу.",
           "Криптовалютные переводы необратимы. Отправляйте ровно ту сумму и в той сети, которые показаны на странице оплаты; комиссии сети и бирж оплачивает плательщик. При недоплате доступ автоматически не включается — напишите Владельцу.",
+          "Данные карты вводятся только на странице Stripe и Владельцу не передаются. Для чека Stripe получает почту аккаунта.",
           "Оплата — это плата за доступ к информационному сервису на определённый срок. Она не зависит от того, найдёте ли вы машину, купите ли её и заработаете ли на ней.",
           "Вопросы оплаты и возврата решаются по обращению к Владельцу по применимому законодательству. Права потребителя, которые закон не позволяет ограничить, сохраняются.",
         ]],
@@ -139,7 +140,7 @@ footer { color: var(--muted); font-size: 13px; }
           "Соглашение не ограничивает ответственность, которую по закону ограничить нельзя.",
         ]],
         ["Персональные данные", [
-          "Для аккаунта хранятся: почта, дата регистрации, статус и срок доступа, дата и версия принятия этого соглашения, данные платежей (номер, сумма, монета, статус). Пароль хранит Firebase (Google) только в виде защищённого хеша, Владелец его не видит.",
+          "Для аккаунта хранятся: почта, дата регистрации, статус и срок доступа, дата и версия принятия этого соглашения, данные платежей (номер, сумма, способ оплаты или монета, статус). Пароль хранит Firebase (Google) только в виде защищённого хеша, Владелец его не видит.",
           "Данные используются только для работы аккаунта и связи по вопросам доступа и не продаются третьим лицам. Вы можете попросить удалить аккаунт и данные, написав Владельцу.",
           "Отметки ♥ ✓ ✕, язык и тема сохраняются только в вашем браузере.",
         ]],
@@ -152,7 +153,7 @@ footer { color: var(--muted); font-size: 13px; }
       ],
     },
     en: {
-      title: "User agreement", date: "Version of 4 December 2026", back: "← Back to the site",
+      title: "User agreement", date: "Version of 8 December 2026", back: "← Back to the site",
       keyTitle: "The key points",
       key: [
         "Avtookhotnik is an information service. It collects public listings and estimates prices automatically. It does not sell cars and takes no part in deals.",
@@ -195,8 +196,9 @@ footer { color: var(--muted); font-size: 13px; }
         ]],
         ["Payment and access", [
           "Every new account gets a free trial of 3 days (72 hours) from registration. The trial is given once per person; creating several accounts to get new trials is not allowed. After it, access is paid.",
-          "The price of access is shown on the website. Payment is accepted in cryptocurrency through the NOWPayments payment service. Access switches on automatically once the network confirms the payment and lasts exactly 1 calendar month from the payment. If your access is still running, the new month is added to its end.",
+          "The price of access is shown on the website. Payment is accepted by bank card through the Stripe payment service or in cryptocurrency through the NOWPayments payment service. Access switches on automatically once the payment is confirmed (for crypto, once the network confirms it) and lasts exactly 1 calendar month from the payment. If your access is still running, the new month is added to its end.",
           "Crypto transfers cannot be reversed. Send exactly the amount, on the network, shown on the payment page; network and exchange fees are paid by the payer. If less is paid, access does not switch on automatically — contact the Owner.",
+          "Card details are entered only on the Stripe page and are never passed to the Owner. Stripe receives the account email to send the receipt.",
           "A payment is a fee for access to an information service for a set period. It does not depend on whether you find a car, buy it or make money on it.",
           "Payment and refund questions are handled on request by the Owner under the applicable law. Consumer rights that the law does not allow to be limited remain in force.",
         ]],
@@ -209,7 +211,7 @@ footer { color: var(--muted); font-size: 13px; }
           "This agreement does not limit any liability that cannot be limited by law.",
         ]],
         ["Personal data", [
-          "For your account we store your email, registration date, access status and period, the date and version of your acceptance of this agreement, and payment data (number, amount, coin, status). Your password is kept by Firebase (Google) only as a secure hash; the Owner cannot see it.",
+          "For your account we store your email, registration date, access status and period, the date and version of your acceptance of this agreement, and payment data (number, amount, payment method or coin, status). Your password is kept by Firebase (Google) only as a secure hash; the Owner cannot see it.",
           "The data is used only to run your account and to contact you about access, and is never sold. You can ask the Owner to delete your account and data.",
           "The ♥ ✓ ✕ marks, language and theme are saved only in your browser.",
         ]],
@@ -222,7 +224,7 @@ footer { color: var(--muted); font-size: 13px; }
       ],
     },
     uk: {
-      title: "Угода користувача", date: "Редакція від 4 грудня 2026 р.", back: "← На сайт",
+      title: "Угода користувача", date: "Редакція від 8 грудня 2026 р.", back: "← На сайт",
       keyTitle: "Головне коротко",
       key: [
         "Автоохотник — інформаційний сервіс. Він збирає публічні оголошення й автоматично оцінює ціни. Він не продає авто й не бере участі в угодах.",
@@ -265,8 +267,9 @@ footer { color: var(--muted); font-size: 13px; }
         ]],
         ["Оплата й доступ", [
           "Кожен новий акаунт отримує безкоштовний пробний період — 3 дні (72 години) з моменту реєстрації. Пробний період надається один раз на людину; створювати кілька акаунтів заради нових пробних періодів не можна. Після нього доступ платний.",
-          "Вартість доступу вказана на сайті. Оплата приймається в криптовалюті через платіжний сервіс NOWPayments. Доступ вмикається автоматично після того, як мережа підтвердить платіж, і діє рівно 1 календарний місяць з моменту оплати. Якщо доступ ще діє, новий місяць додається до його кінця.",
+          "Вартість доступу вказана на сайті. Оплата приймається банківською карткою через платіжний сервіс Stripe або в криптовалюті через платіжний сервіс NOWPayments. Доступ вмикається автоматично після підтвердження платежу (для криптовалюти — після підтвердження мережею) і діє рівно 1 календарний місяць з моменту оплати. Якщо доступ ще діє, новий місяць додається до його кінця.",
           "Криптовалютні перекази незворотні. Надсилайте рівно ту суму й у тій мережі, які показані на сторінці оплати; комісії мережі та бірж сплачує платник. У разі недоплати доступ автоматично не вмикається — напишіть Власнику.",
+          "Дані картки вводяться лише на сторінці Stripe і Власнику не передаються. Для чека Stripe отримує пошту акаунта.",
           "Оплата — це плата за доступ до інформаційного сервісу на певний строк. Вона не залежить від того, чи знайдете ви авто, чи купите його й чи заробите на ньому.",
           "Питання оплати й повернення вирішуються за зверненням до Власника відповідно до чинного законодавства. Права споживача, які закон не дозволяє обмежити, зберігаються.",
         ]],
@@ -279,7 +282,7 @@ footer { color: var(--muted); font-size: 13px; }
           "Угода не обмежує відповідальність, яку за законом обмежити не можна.",
         ]],
         ["Персональні дані", [
-          "Для акаунта зберігаються: пошта, дата реєстрації, статус і строк доступу, дата й версія прийняття цієї угоди, дані платежів (номер, сума, монета, статус). Пароль зберігає Firebase (Google) лише у вигляді захищеного хешу, Власник його не бачить.",
+          "Для акаунта зберігаються: пошта, дата реєстрації, статус і строк доступу, дата й версія прийняття цієї угоди, дані платежів (номер, сума, спосіб оплати або монета, статус). Пароль зберігає Firebase (Google) лише у вигляді захищеного хешу, Власник його не бачить.",
           "Дані використовуються лише для роботи акаунта й зв’язку щодо доступу та не продаються третім особам. Ви можете попросити видалити акаунт і дані, написавши Власнику.",
           "Позначки ♥ ✓ ✕, мова й тема зберігаються лише у вашому браузері.",
         ]],
@@ -292,7 +295,7 @@ footer { color: var(--muted); font-size: 13px; }
       ],
     },
     cs: {
-      title: "Uživatelská smlouva", date: "Znění ze dne 4. prosince 2026", back: "← Zpět na web",
+      title: "Uživatelská smlouva", date: "Znění ze dne 8. prosince 2026", back: "← Zpět na web",
       keyTitle: "To nejdůležitější",
       key: [
         "Avtookhotnik je informační služba. Sbírá veřejné inzeráty a automaticky odhaduje ceny. Neprodává auta a neúčastní se obchodů.",
@@ -335,8 +338,9 @@ footer { color: var(--muted); font-size: 13px; }
         ]],
         ["Platba a přístup", [
           "Každý nový účet dostane bezplatnou zkušební dobu — 3 dny (72 hodin) od registrace. Zkušební doba se poskytuje jednou na osobu; zakládat více účtů kvůli novým zkušebním dobám není dovoleno. Poté je přístup placený.",
-          "Cena přístupu je uvedena na webu. Platby se přijímají v kryptoměně přes platební službu NOWPayments. Přístup se zapne automaticky, jakmile síť platbu potvrdí, a platí přesně 1 kalendářní měsíc od zaplacení. Pokud přístup ještě platí, nový měsíc se přidá na jeho konec.",
+          "Cena přístupu je uvedena na webu. Platby se přijímají platební kartou přes platební službu Stripe nebo v kryptoměně přes platební službu NOWPayments. Přístup se zapne automaticky po potvrzení platby (u kryptoměn po potvrzení sítí) a platí přesně 1 kalendářní měsíc od zaplacení. Pokud přístup ještě platí, nový měsíc se přidá na jeho konec.",
           "Převody kryptoměn nelze vrátit. Pošlete přesně částku v síti uvedené na platební stránce; poplatky sítě a burz hradí plátce. Při nedoplatku se přístup automaticky nezapne — napište Provozovateli.",
+          "Údaje o kartě se zadávají jen na stránce Stripe a Provozovateli se nepředávají. Pro účtenku dostává Stripe e-mail účtu.",
           "Platba je poplatek za přístup k informační službě na určité období. Nezávisí na tom, zda auto najdete, koupíte nebo na něm vyděláte.",
           "Otázky plateb a vrácení peněz řeší Provozovatel na žádost podle platných právních předpisů. Práva spotřebitele, která zákon nedovoluje omezit, zůstávají zachována.",
         ]],
@@ -349,7 +353,7 @@ footer { color: var(--muted); font-size: 13px; }
           "Smlouva neomezuje odpovědnost, kterou podle zákona omezit nelze.",
         ]],
         ["Osobní údaje", [
-          "U účtu ukládáme: e-mail, datum registrace, stav a dobu přístupu, datum a verzi přijetí této smlouvy a údaje o platbách (číslo, částka, mince, stav). Heslo uchovává Firebase (Google) pouze jako zabezpečený hash, Provozovatel ho nevidí.",
+          "U účtu ukládáme: e-mail, datum registrace, stav a dobu přístupu, datum a verzi přijetí této smlouvy a údaje o platbách (číslo, částka, způsob platby nebo mince, stav). Heslo uchovává Firebase (Google) pouze jako zabezpečený hash, Provozovatel ho nevidí.",
           "Údaje slouží jen k provozu účtu a ke kontaktu ohledně přístupu a nejsou prodávány třetím stranám. O smazání účtu a údajů můžete Provozovatele požádat.",
           "Značky ♥ ✓ ✕, jazyk a motiv se ukládají jen ve vašem prohlížeči.",
         ]],

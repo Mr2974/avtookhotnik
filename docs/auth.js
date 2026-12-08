@@ -4,8 +4,9 @@
 //
 // Flow: register (accepting the user agreement, terms.html) → verification email → account created inactive
 // → the admin activates it (optionally until a date) → the feed and the calculator load from Firestore.
-// Payments (window.PAYMENTS from pay-config.js, the Worker in avtookhotnik-core/payments): the user pays in crypto
-// on NOWPayments and the Worker opens access for exactly one month by itself; the site only waits and re-checks.
+// Payments (window.PAYMENTS from pay-config.js, the Worker in avtookhotnik-core/payments): the user pays by bank card
+// on Stripe (when PAYMENTS.card is set) or in crypto on NOWPayments, and the Worker opens access for exactly one
+// month by itself; the site only waits and re-checks.
 // Every user, old or new, must accept the current agreement (TERMS_VERSION) before the finds open;
 // the acceptance is saved in their record (terms_version, terms_accepted_at) and shown to the admin.
 // The admin can also open the feed to every verified user until a date (config/access.free_until).
@@ -15,18 +16,28 @@
 const CONFIG = window.FIREBASE_CONFIG;
 // The user agreement's version: the date in terms.html. Change both when the text changes materially,
 // and everyone is asked to accept the new version.
-const TERMS_VERSION = "2026-12-04";
+const TERMS_VERSION = "2026-12-08";
 const TRIAL_DAYS = 3;  // the same number is in firestore.rules (trial())
 const PAY = window.PAYMENTS && window.PAYMENTS.url ? window.PAYMENTS : null;
+const CARD = !!(PAY && PAY.card);   // bank cards (Stripe) are set up on the Worker
 const payPrice = () => (PAY && PAY.price) || 10;
 // Set when the user leaves for the payment page; the site then waits for the payment (up to 3 hours).
 const payingSince = () => { try { return Number(sessionStorage.getItem("ah-paying")) || 0; } catch { return 0; } };
-const setPaying = (on) => { try { if (on) sessionStorage.setItem("ah-paying", String(Date.now())); else sessionStorage.removeItem("ah-paying"); } catch { /* private mode */ } };
+const payingMethod = () => { try { return sessionStorage.getItem("ah-paying-method") || "crypto"; } catch { return "crypto"; } };
+const setPaying = (on, method) => {
+  try {
+    if (on) { sessionStorage.setItem("ah-paying", String(Date.now())); if (method) sessionStorage.setItem("ah-paying-method", method); }
+    else { sessionStorage.removeItem("ah-paying"); sessionStorage.removeItem("ah-paying-method"); }
+  } catch { /* private mode */ }
+};
 const paying = () => !!PAY && Date.now() - payingSince() < 3 * 3600e3;
-{ // back from NOWPayments: ?paid=1 (success) or ?pay=cancel
+{ // back from the payment page: ?paid=1 (NOWPayments), ?paid=card (Stripe) or ?pay=cancel
   const q = new URLSearchParams(location.search);
   if (q.has("paid") || q.has("pay")) {
-    setPaying(q.has("paid"));
+    const method = q.get("paid") === "card" ? "card" : "crypto";
+    if (!q.has("paid")) setPaying(false);
+    else if (!paying()) setPaying(true, method);   // back in another tab: wait from now
+    else try { sessionStorage.setItem("ah-paying-method", method); } catch { /* private mode */ }   // keep the start time
     q.delete("paid"); q.delete("pay");
     history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
   }
@@ -60,6 +71,7 @@ const TEXT = {
     errTerms: "Чтобы продолжить, примите пользовательское соглашение.", termsTitle: "Пользовательское соглашение",
     termsGateText: "Чтобы открыть находки, прочитайте и примите пользовательское соглашение.", termsContinue: "Принять и продолжить",
     termsFooter: "Пользовательское соглашение", colTerms: "Соглашение", termsOld: "старая версия",
+    payTextCard: "Банковской картой (Visa, Mastercard, Apple Pay, Google Pay) через Stripe или криптовалютой через NOWPayments (USDT, BTC, ETH, TON и другие). Доступ откроется автоматически сразу после оплаты и будет действовать ровно 1 месяц.", payCardBtn: "Оплатить картой — {price} $", payCryptoBtn: "Криптовалютой — {price} $", payWaitCardText: "Оплата картой обычно подтверждается за несколько секунд — доступ откроется сам. Страницу можно не обновлять.", st_cardWaiting: "ждём оплату картой", payCardShort: "карта", payHow: "Чем оплатить:", payCardSmall: "Картой", payCryptoSmall: "Криптой",
     payTitle: "Доступ на 1 месяц — {price} $", pendingPayTitle: "Осталось оплатить доступ", payText: "Оплата криптовалютой через NOWPayments: USDT, BTC, ETH, TON, LTC и другие монеты. Доступ откроется автоматически, как только сеть подтвердит платёж, и будет действовать ровно 1 месяц.", payBtn: "Оплатить {price} $", payRenew: "Продлить", payRenewNote: "Если доступ ещё действует, новый месяц добавится к его концу.", payUntil: "доступ до {date}", pendingPayText: "Аккаунт {email} создан. Оплатите доступ — находки откроются автоматически.", expiredPayText: "Доступ для {email} закончился {date}. Продлите его ещё на месяц.", payWaitTitle: "Проверяем оплату", payWaitText: "Как только сеть подтвердит платёж, доступ откроется сам — обычно за 1–30 минут. Страницу можно не обновлять.", payStatus: "Статус: {s}", st_none: "платёж ещё не найден", st_waiting: "ждём перевод", st_confirming: "перевод получен, ждём подтверждений сети", st_confirmed: "оплата подтверждена", st_sending: "оплата подтверждена", st_finished: "оплата подтверждена", st_partially_paid: "оплачено не полностью — напишите владельцу сервиса", st_expired: "счёт истёк — оплатите заново", st_failed: "платёж не прошёл — оплатите заново", st_refunded: "платёж возвращён", payCheck: "Проверить сейчас", payAgain: "Оплатить заново", payErr: "Не удалось открыть оплату. Попробуйте ещё раз через минуту.", payOpening: "Открываю страницу оплаты…", colPaid: "Оплата", paymentsTitle: "Платежи", colStatus: "Статус", colAmount: "Сумма", colDate: "Дата", paymentsEmpty: "Платежей пока нет.", trialUntil: "пробный период до {date}", trialPay: "Оплатить", trialPayNote: "Оплаченный месяц начнётся с момента оплаты.", trialEndTitle: "Пробный период закончился", trialEndText: "3 бесплатных дня для {email} закончились {date}. Чтобы продолжить, напишите владельцу сервиса.", trialEndPayText: "3 бесплатных дня для {email} закончились {date}. Оплатите доступ — находки откроются автоматически, сразу после подтверждения платежа.", colTrial: "Пробный до", adminSelf: "админ (без срока)", adminTrialHint: "Каждый новый аккаунт получает 3 дня бесплатно с момента регистрации.",
   },
   en: {
@@ -88,6 +100,7 @@ const TEXT = {
     errTerms: "To continue, accept the user agreement.", termsTitle: "User agreement",
     termsGateText: "To open the finds, read and accept the user agreement.", termsContinue: "Accept and continue",
     termsFooter: "User agreement", colTerms: "Agreement", termsOld: "old version",
+    payTextCard: "By bank card (Visa, Mastercard, Apple Pay, Google Pay) via Stripe or in crypto via NOWPayments (USDT, BTC, ETH, TON and others). Access opens automatically right after the payment and lasts exactly 1 month.", payCardBtn: "Pay by card — {price} $", payCryptoBtn: "In crypto — {price} $", payWaitCardText: "A card payment is usually confirmed within seconds — access opens by itself. No need to reload the page.", st_cardWaiting: "waiting for the card payment", payCardShort: "card", payHow: "Pay with:", payCardSmall: "Card", payCryptoSmall: "Crypto",
     payTitle: "1 month of access — {price} $", pendingPayTitle: "One step left: pay for access", payText: "Pay in crypto via NOWPayments: USDT, BTC, ETH, TON, LTC and other coins. Access opens automatically as soon as the network confirms the payment and lasts exactly 1 month.", payBtn: "Pay {price} $", payRenew: "Renew", payRenewNote: "If your access is still running, the new month is added to its end.", payUntil: "access until {date}", pendingPayText: "The account {email} is created. Pay for access and the finds open automatically.", expiredPayText: "Access for {email} ended on {date}. Renew it for another month.", payWaitTitle: "Checking the payment", payWaitText: "As soon as the network confirms the payment, access opens by itself — usually within 1–30 minutes. No need to reload the page.", payStatus: "Status: {s}", st_none: "payment not found yet", st_waiting: "waiting for the transfer", st_confirming: "transfer received, waiting for network confirmations", st_confirmed: "payment confirmed", st_sending: "payment confirmed", st_finished: "payment confirmed", st_partially_paid: "paid only in part — contact the service owner", st_expired: "the invoice expired — pay again", st_failed: "the payment failed — pay again", st_refunded: "the payment was refunded", payCheck: "Check now", payAgain: "Pay again", payErr: "Could not open the payment. Try again in a minute.", payOpening: "Opening the payment page…", colPaid: "Paid", paymentsTitle: "Payments", colStatus: "Status", colAmount: "Amount", colDate: "Date", paymentsEmpty: "No payments yet.", trialUntil: "free trial until {date}", trialPay: "Pay", trialPayNote: "The paid month starts when you pay.", trialEndTitle: "Your free trial has ended", trialEndText: "The 3 free days for {email} ended on {date}. To continue, contact the service owner.", trialEndPayText: "The 3 free days for {email} ended on {date}. Pay for access and the finds open automatically as soon as the payment is confirmed.", colTrial: "Trial until", adminSelf: "admin (no limit)", adminTrialHint: "Every new account gets 3 free days from registration.",
   },
   uk: {
@@ -116,6 +129,7 @@ const TEXT = {
     errTerms: "Щоб продовжити, прийміть угоду користувача.", termsTitle: "Угода користувача",
     termsGateText: "Щоб відкрити знахідки, прочитайте й прийміть угоду користувача.", termsContinue: "Прийняти й продовжити",
     termsFooter: "Угода користувача", colTerms: "Угода", termsOld: "стара версія",
+    payTextCard: "Банківською карткою (Visa, Mastercard, Apple Pay, Google Pay) через Stripe або криптовалютою через NOWPayments (USDT, BTC, ETH, TON та інші). Доступ відкриється автоматично одразу після оплати й діятиме рівно 1 місяць.", payCardBtn: "Оплатити карткою — {price} $", payCryptoBtn: "Криптовалютою — {price} $", payWaitCardText: "Оплата карткою зазвичай підтверджується за кілька секунд — доступ відкриється сам. Сторінку можна не оновлювати.", st_cardWaiting: "чекаємо оплату карткою", payCardShort: "картка", payHow: "Чим оплатити:", payCardSmall: "Карткою", payCryptoSmall: "Криптою",
     payTitle: "Доступ на 1 місяць — {price} $", pendingPayTitle: "Залишилося оплатити доступ", payText: "Оплата криптовалютою через NOWPayments: USDT, BTC, ETH, TON, LTC та інші монети. Доступ відкриється автоматично, щойно мережа підтвердить платіж, і діятиме рівно 1 місяць.", payBtn: "Оплатити {price} $", payRenew: "Продовжити", payRenewNote: "Якщо доступ ще діє, новий місяць додасться до його кінця.", payUntil: "доступ до {date}", pendingPayText: "Акаунт {email} створено. Оплатіть доступ — знахідки відкриються автоматично.", expiredPayText: "Доступ для {email} закінчився {date}. Продовжте його ще на місяць.", payWaitTitle: "Перевіряємо оплату", payWaitText: "Щойно мережа підтвердить платіж, доступ відкриється сам — зазвичай за 1–30 хвилин. Сторінку можна не оновлювати.", payStatus: "Статус: {s}", st_none: "платіж ще не знайдено", st_waiting: "чекаємо переказ", st_confirming: "переказ отримано, чекаємо підтверджень мережі", st_confirmed: "оплату підтверджено", st_sending: "оплату підтверджено", st_finished: "оплату підтверджено", st_partially_paid: "оплачено не повністю — напишіть власнику сервісу", st_expired: "рахунок минув — оплатіть заново", st_failed: "платіж не пройшов — оплатіть заново", st_refunded: "платіж повернуто", payCheck: "Перевірити зараз", payAgain: "Оплатити заново", payErr: "Не вдалося відкрити оплату. Спробуйте ще раз за хвилину.", payOpening: "Відкриваю сторінку оплати…", colPaid: "Оплата", paymentsTitle: "Платежі", colStatus: "Статус", colAmount: "Сума", colDate: "Дата", paymentsEmpty: "Платежів поки немає.", trialUntil: "пробний період до {date}", trialPay: "Оплатити", trialPayNote: "Оплачений місяць почнеться з моменту оплати.", trialEndTitle: "Пробний період закінчився", trialEndText: "3 безкоштовні дні для {email} закінчилися {date}. Щоб продовжити, напишіть власнику сервісу.", trialEndPayText: "3 безкоштовні дні для {email} закінчилися {date}. Оплатіть доступ — знахідки відкриються автоматично, щойно платіж підтвердиться.", colTrial: "Пробний до", adminSelf: "адмін (без строку)", adminTrialHint: "Кожен новий акаунт отримує 3 дні безкоштовно з моменту реєстрації.",
   },
   cs: {
@@ -144,6 +158,7 @@ const TEXT = {
     errTerms: "Pro pokračování přijměte uživatelskou smlouvu.", termsTitle: "Uživatelská smlouva",
     termsGateText: "Pro zobrazení nálezů si přečtěte a přijměte uživatelskou smlouvu.", termsContinue: "Přijmout a pokračovat",
     termsFooter: "Uživatelská smlouva", colTerms: "Smlouva", termsOld: "starší verze",
+    payTextCard: "Platební kartou (Visa, Mastercard, Apple Pay, Google Pay) přes Stripe nebo kryptoměnou přes NOWPayments (USDT, BTC, ETH, TON a další). Přístup se otevře automaticky hned po zaplacení a platí přesně 1 měsíc.", payCardBtn: "Zaplatit kartou — {price} $", payCryptoBtn: "Kryptoměnou — {price} $", payWaitCardText: "Platba kartou se obvykle potvrdí během několika sekund — přístup se otevře sám. Stránku není třeba obnovovat.", st_cardWaiting: "čekáme na platbu kartou", payCardShort: "karta", payHow: "Zaplatit:", payCardSmall: "Kartou", payCryptoSmall: "Kryptoměnou",
     payTitle: "Přístup na 1 měsíc — {price} $", pendingPayTitle: "Zbývá zaplatit přístup", payText: "Platba kryptoměnou přes NOWPayments: USDT, BTC, ETH, TON, LTC a další mince. Přístup se otevře automaticky, jakmile síť platbu potvrdí, a platí přesně 1 měsíc.", payBtn: "Zaplatit {price} $", payRenew: "Prodloužit", payRenewNote: "Pokud přístup ještě platí, nový měsíc se přidá na jeho konec.", payUntil: "přístup do {date}", pendingPayText: "Účet {email} je vytvořený. Zaplaťte přístup a nálezy se otevřou automaticky.", expiredPayText: "Přístup pro {email} skončil {date}. Prodlužte ho o další měsíc.", payWaitTitle: "Ověřujeme platbu", payWaitText: "Jakmile síť platbu potvrdí, přístup se otevře sám — obvykle do 1–30 minut. Stránku není třeba obnovovat.", payStatus: "Stav: {s}", st_none: "platba zatím nenalezena", st_waiting: "čekáme na převod", st_confirming: "převod přijat, čekáme na potvrzení sítě", st_confirmed: "platba potvrzena", st_sending: "platba potvrzena", st_finished: "platba potvrzena", st_partially_paid: "zaplaceno jen částečně — napište provozovateli", st_expired: "faktura vypršela — zaplaťte znovu", st_failed: "platba neprošla — zaplaťte znovu", st_refunded: "platba vrácena", payCheck: "Zkontrolovat teď", payAgain: "Zaplatit znovu", payErr: "Platbu se nepodařilo otevřít. Zkuste to za minutu znovu.", payOpening: "Otevírám platební stránku…", colPaid: "Platba", paymentsTitle: "Platby", colStatus: "Stav", colAmount: "Částka", colDate: "Datum", paymentsEmpty: "Zatím žádné platby.", trialUntil: "zkušební doba do {date}", trialPay: "Zaplatit", trialPayNote: "Zaplacený měsíc začne okamžikem platby.", trialEndTitle: "Zkušební doba skončila", trialEndText: "3 dny zdarma pro {email} skončily {date}. Pro pokračování napište provozovateli služby.", trialEndPayText: "3 dny zdarma pro {email} skončily {date}. Zaplaťte přístup a nálezy se otevřou automaticky, jakmile se platba potvrdí.", colTrial: "Zkušební do", adminSelf: "admin (bez omezení)", adminTrialHint: "Každý nový účet dostane 3 dny zdarma od registrace.",
   },
 };
@@ -207,7 +222,7 @@ async function main() {
   }
 
   let screen = "login", note = "", noteOk = false, form = {}, current = null, admin = false, granted = false;
-  let myUntil = null, myTrial = null, payStatus = "", payTimer = null, endTimer = null;
+  let myUntil = null, myTrial = null, payStatus = "", payMethod = payingMethod(), payMenu = false, payTimer = null, endTimer = null;
 
   const getJson = async (path) => {
     const snap = await F.getDoc(F.doc(F.db, ...path.split("/")));
@@ -259,26 +274,31 @@ async function main() {
   // ---- payment
   function payBlock(renew) {
     if (!PAY) return "";
-    return `<div class="pay"><div class="pay-h">${esc(t("payTitle", { price: payPrice() }))}</div><p>${esc(t("payText"))}</p>
-      ${renew ? `<p class="pay-note">${esc(t("payRenewNote"))}</p>` : ""}
-      <button class="btn primary wide" data-act="pay">${esc(t("payBtn", { price: payPrice() }))}</button></div>`;
+    const price = payPrice();
+    const buttons = CARD
+      ? `<button class="btn primary wide" data-act="pay-card">${esc(t("payCardBtn", { price }))}</button>
+        <button class="btn wide" data-act="pay">${esc(t("payCryptoBtn", { price }))}</button>`
+      : `<button class="btn primary wide" data-act="pay">${esc(t("payBtn", { price }))}</button>`;
+    return `<div class="pay"><div class="pay-h">${esc(t("payTitle", { price }))}</div><p>${esc(t(CARD ? "payTextCard" : "payText"))}</p>
+      ${renew ? `<p class="pay-note">${esc(t("payRenewNote"))}</p>` : ""}${buttons}</div>`;
   }
-  async function payApi(path) {
+  async function payApi(path, body = {}) {
     const r = await fetch(PAY.url.replace(/\/+$/, "") + path, {
-      method: "POST", headers: { authorization: "Bearer " + await current.getIdToken(), "content-type": "application/json" }, body: "{}",
+      method: "POST", headers: { authorization: "Bearer " + await current.getIdToken(), "content-type": "application/json" }, body: JSON.stringify(body),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
     return j;
   }
-  async function payStart() {
+  async function payStart(method) {
     if (!PAY || !current) return;
     note = t("payOpening"); noteOk = true;
     if (!granted) render();
     try {
-      const j = await payApi("/invoice");
+      const card = method === "card" && CARD;
+      const j = await payApi(card ? "/card" : "/invoice", { lang: lang() });
       if (!j.url) throw new Error("no url");
-      setPaying(true);
+      setPaying(true, card ? "card" : "crypto");
       location.href = j.url;
     } catch (e) {
       console.error(e);
@@ -292,8 +312,11 @@ async function main() {
     try {
       const j = await payApi("/check");
       payStatus = j.latest ? j.latest.status : "";
+      if (j.latest && j.latest.method) payMethod = j.latest.method;
       const until = j.until ? new Date(j.until) : null;
-      if (j.active && (!until || until > new Date()) && (!granted || (j.latest && j.latest.credited))) {
+      // a renewal is done when a payment opened access after the user went to pay (2 minutes for clock skew)
+      const renewed = j.last_credited_at ? new Date(j.last_credited_at).getTime() >= payingSince() - 120e3 : !!(j.latest && j.latest.credited);
+      if (j.active && (!until || until > new Date()) && (!granted || renewed)) {
         stopPayPoll(); setPaying(false); myUntil = until; myTrial = null;
         if (granted) renderAccount(); else await check();
         return;
@@ -353,10 +376,12 @@ async function main() {
         <button class="btn ${PAY ? "" : "primary "}wide" data-act="recheck">${esc(t("checkAgain"))}</button>
         <div class="auth-links"><button type="button" class="linkbtn" data-act="logout">${esc(t("logout"))}</button></div></div>`;
     } else if (screen === "paying") {
-      html = `<div class="auth-card"><h2>${esc(t("payWaitTitle"))}</h2><p>${esc(t("payWaitText"))}</p>
-        <div class="pay-status"><span class="spin" aria-hidden="true"></span><span>${esc(t("payStatus", { s: t("st_" + (payStatus || "none")) }))}</span></div>${msg()}
+      const card = payMethod === "card";
+      const st = card && (!payStatus || payStatus === "waiting") ? "st_cardWaiting" : "st_" + (payStatus || "none");
+      html = `<div class="auth-card"><h2>${esc(t("payWaitTitle"))}</h2><p>${esc(t(card ? "payWaitCardText" : "payWaitText"))}</p>
+        <div class="pay-status"><span class="spin" aria-hidden="true"></span><span>${esc(t("payStatus", { s: t(st) }))}</span></div>${msg()}
         <button class="btn primary wide" data-act="pay-check">${esc(t("payCheck"))}</button>
-        <div class="auth-links"><button type="button" class="linkbtn" data-act="pay">${esc(t("payAgain"))}</button>
+        <div class="auth-links"><button type="button" class="linkbtn" data-act="pay-again">${esc(t("payAgain"))}</button>
         <button type="button" class="linkbtn" data-act="logout">${esc(t("logout"))}</button></div></div>`;
     } else {
       html = `<div class="auth-card"><p>${esc(t("checking"))}</p></div>`;
@@ -374,11 +399,15 @@ async function main() {
     bar.hidden = false;
     const renew = PAY && !admin && myUntil;
     const trial = !admin && !myUntil && myTrial;
+    const payAct = CARD ? "pay-menu" : "pay";   // with cards: first choose card or crypto
+    const menu = CARD && payMenu && (renew || (trial && PAY)) ? `<span class="acct-pay"><span>${esc(t("payHow"))}</span>
+        <button class="btn small" data-act="pay-card">${esc(t("payCardSmall"))}</button>
+        <button class="btn small" data-act="pay">${esc(t("payCryptoSmall"))}</button></span>` : "";
     bar.innerHTML = `<span>${esc(current.email)}</span>
       ${renew ? `<span class="acct-until">${esc(t("payUntil", { date: myUntil.toLocaleDateString(lang()) }))}</span>
-        <button class="btn small" data-act="pay" title="${esc(t("payRenewNote"))}">${esc(t("payRenew"))}</button>` : ""}
+        <button class="btn small" data-act="${payAct}" title="${esc(t("payRenewNote"))}" aria-expanded="${payMenu}">${esc(t("payRenew"))}</button>` : ""}
       ${trial ? `<span class="acct-until">${esc(t("trialUntil", { date: when(myTrial) }))}</span>
-        ${PAY ? `<button class="btn small" data-act="pay" title="${esc(t("trialPayNote"))}">${esc(t("trialPay"))}</button>` : ""}` : ""}
+        ${PAY ? `<button class="btn small" data-act="${payAct}" title="${esc(t("trialPayNote"))}" aria-expanded="${payMenu}">${esc(t("trialPay"))}</button>` : ""}` : ""}${menu}
       ${admin ? `<button class="btn small" data-act="admin">${esc(t("users"))}</button>` : ""}
       <button class="btn small" data-act="logout">${esc(t("logout"))}</button>`;
   }
@@ -496,7 +525,7 @@ async function main() {
       const snaps = await F.getDocs(F.query(F.collection(F.db, "payments"), F.orderBy("created_at", "desc"), F.limit(50)));
       rows = snaps.docs.map((d) => d.data());
     } catch (e) { console.warn("payments:", e); }
-    const coin = (r) => (r.pay_currency || "").toUpperCase() + (r.actually_paid ? " " + r.actually_paid : "");
+    const coin = (r) => (r.pay_currency === "card" ? t("payCardShort") : (r.pay_currency || "").toUpperCase() + (r.actually_paid ? " " + r.actually_paid : ""));
     return `<h2>${esc(t("paymentsTitle"))}</h2>${rows.length ? `<div class="admin-table"><table><thead><tr><th>${esc(t("colDate"))}</th>
       <th>${esc(t("colEmail"))}</th><th>${esc(t("colAmount"))}</th><th>${esc(t("colStatus"))}</th><th>${esc(t("colUntil"))}</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td>${esc(day(r.created_at))}</td><td>${esc(r.email)}</td><td>${esc((r.price_amount ?? "") + " $ · " + coin(r))}</td>
@@ -574,7 +603,9 @@ async function main() {
     if (act === "admin") { renderAdmin(); return; }
     if (act === "save-user") { saveUser(b.closest("tr")); return; }
     if (act === "save-free") { saveFree(); return; }
-    if (act === "pay") { b.disabled = true; await payStart(); b.disabled = false; return; }
+    if (act === "pay" || act === "pay-card") { b.disabled = true; await payStart(act === "pay-card" ? "card" : "crypto"); b.disabled = false; return; }
+    if (act === "pay-menu") { payMenu = !payMenu; renderAccount(); return; }
+    if (act === "pay-again") { stopPayPoll(); setPaying(false); payStatus = ""; b.disabled = true; try { await check(); } catch (err) { note = errorText(err); noteOk = false; render(); } return; }
     if (act === "pay-check") { b.disabled = true; await payPoll(); if (b.isConnected) b.disabled = false; return; }
     if (act === "accept-terms") {
       if (!form.terms) { note = t("errTerms"); noteOk = false; render(); return; }
