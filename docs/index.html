@@ -279,12 +279,12 @@ footer { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
 .bid .n { font-size: 12px; opacity: .85; }
 
 /* ---------- detail dialog */
-dialog.dlg { border: 0; padding: 0; border-radius: 20px; width: min(1100px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--fg); box-shadow: var(--shadow-lg); overflow: hidden; }
+dialog.dlg { border: 0; padding: 0; border-radius: 20px; width: min(1100px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--fg); box-shadow: var(--shadow-lg); overflow: hidden; overscroll-behavior: contain; }
 dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3px); }
 .dlg-in { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100dvh - 24px); }
 .dlg-head { display: flex; gap: 8px; align-items: center; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
 .dlg-head h2 { font-size: 16.5px; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dlg-body { overflow-y: auto; padding: 16px 18px 20px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 18px; align-content: start; }
+.dlg-body { overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px 20px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 18px; align-content: start; }
 .dlg-main, .dlg-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .gal { display: grid; gap: 8px; }
 .gal-main { position: relative; border-radius: 14px; overflow: hidden; background: var(--surface-2); aspect-ratio: 4 / 3; touch-action: pan-y; }
@@ -1201,14 +1201,28 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
         <button class="btn small" data-close="1" aria-label="${esc(t("close"))}">✕</button></div>
       <div class="dlg-body"><div class="dlg-main">${main}</div><div class="dlg-side">${side}</div></div>`;
   }
+  // iOS Safari scrolls the page behind a modal dialog (a swipe on the backdrop, or one that runs past the end
+  // of the listing): pin the page where it is while the dialog is open and put it back on close
+  let lockedY = null;
+  function lockPage() {
+    if (lockedY != null) return;
+    lockedY = window.scrollY;
+    Object.assign(document.body.style, { position: "fixed", top: `-${lockedY}px`, left: "0", right: "0", width: "100%", overflow: "hidden" });
+  }
+  function unlockPage() {
+    if (lockedY == null) return;
+    const y = lockedY; lockedY = null;
+    Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
+    window.scrollTo(0, y);
+  }
   function openDetail(id) {
     state.dialogId = id;
     renderDialog();
     const dlg = $("dlg");
-    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+    if (!dlg.open) { lockPage(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     dlg.querySelector(".dlg-body")?.scrollTo(0, 0);
   }
-  $("dlg").addEventListener("close", () => { state.dialogId = null; });
+  $("dlg").addEventListener("close", () => { state.dialogId = null; unlockPage(); });
   $("dlg").addEventListener("click", (e) => { if (e.target === $("dlg")) $("dlg").close(); });
 
   // ---------------------------------------------------------------- page
