@@ -108,6 +108,7 @@ jobs:
             exit 0
           fi
           printf '\n[[kv_namespaces]]\nbinding = "DATA"\nid = "%s"\n' "$ns" >> wrangler.toml
+          echo "KV=true" >> "$GITHUB_ENV"
           echo "Хранилище ленты подключено к серверу"
 
       - name: Развернуть сервер оплаты (Cloudflare Worker)
@@ -157,9 +158,10 @@ jobs:
           for i in $(seq 1 12); do
             if out=$(curl -fsS "$PAY_URL/"); then
               echo "$out"
-              if echo "$out" | grep -q '"data":true'; then echo "DATA=true" >> "$GITHUB_ENV"; else echo "DATA=false" >> "$GITHUB_ENV"; fi
-              # the new secrets reach the Worker within seconds; until then it may still say card:false
+              # the new version and secrets reach the Worker within seconds; until then the old one may answer
+              if [ "$KV" = true ] && ! echo "$out" | grep -q '"data":true'; then sleep 10; continue; fi
               if [ "$CARD_WANTED" = true ] && ! echo "$out" | grep -q '"card":true'; then sleep 10; continue; fi
+              if echo "$out" | grep -q '"data":true'; then echo "DATA=true" >> "$GITHUB_ENV"; else echo "DATA=false" >> "$GITHUB_ENV"; fi
               echo "$out" | grep -q '"card":true' && card=true
               echo "CARD=$card" >> "$GITHUB_ENV"
               exit 0
@@ -167,7 +169,7 @@ jobs:
             sleep 10
           done
           echo "CARD=$CARD_WANTED" >> "$GITHUB_ENV"
-          echo "DATA=false" >> "$GITHUB_ENV"
+          echo "DATA=${KV:-false}" >> "$GITHUB_ENV"
           echo "::warning::Сервер оплаты пока не отвечает или ещё не видит ключ Stripe (новый адрес workers.dev может включаться несколько минут)."
 
       - name: Включить оплату на сайте
