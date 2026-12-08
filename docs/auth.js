@@ -185,6 +185,31 @@ const termsKey = (email) => "ah-terms:" + String(email || "").trim().toLowerCase
 const termsLocal = (email) => { try { return localStorage.getItem(termsKey(email)) === TERMS_VERSION; } catch { return false; } };
 const termsRemember = (email) => { try { localStorage.setItem(termsKey(email), TERMS_VERSION); } catch { /* private mode */ } };
 
+// ---- the site's data, kept in the browser (IndexedDB) by version: a visit with nothing new downloads nothing
+const idb = (() => {
+  let opening = null;
+  const open = () => opening || (opening = new Promise((res, rej) => {
+    const r = indexedDB.open("avtookhotnik", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("packs");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const run = async (mode, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction("packs", mode), req = fn(tx.objectStore("packs"));
+      tx.oncomplete = () => res(req.result); tx.onerror = tx.onabort = () => rej(tx.error);
+    });
+  };
+  return {   // private mode or an old browser: no cache, everything still works
+    get: (k) => run("readonly", (st) => st.get(k)).catch(() => null),
+    put: (k, v) => run("readwrite", (st) => st.put(v, k)).catch(() => {}),
+    clear: () => run("readwrite", (st) => st.clear()).catch(() => {}),
+  };
+})();
+const canUnzip = typeof DecompressionStream === "function";
+const unzip = async (bytes) => JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+const DATA_URL = PAY && PAY.data ? PAY.url : "";   // the payment Worker serves the data (Cloudflare KV)
+
 // Password requirements, also enforced by Firebase (Authentication → Settings → Password policy).
 function passwordChecks(pw, email, pw2) {
   const name = String(email || "").split("@")[0].toLowerCase();
@@ -242,7 +267,66 @@ async function main() {
     const parts = await Promise.all([...Array(head.chunks || 0).keys()].map((i) => getJson(`data/${name}_${i}`)));
     return { stats: head.stats, [key]: parts.flat().filter(Boolean) };
   };
-  const source = {
+  // The data comes as packs: one gzip-compressed JSON each — "feed" (meta, deals, Germany, auctions) and "market"
+  // (the calculator). First from the payment Worker (Cloudflare: costs no Firebase quota), then from the same pack in
+  // Firestore, and only then from the separate documents (an older bot). The browser keeps the last pack by version
+  // and asks with ?v=: when nothing changed, the Worker answers 204 and nothing is downloaded.
+  const PACK_DOC = { feed: ["data", "feed_pack"], market: ["market", "_pack"] };
+  const packs = {};             // name -> { v, data } in memory
+  const ticketKey = () => "ah-ticket:" + (current ? current.uid : "");
+  const ticketGet = () => { try { return localStorage.getItem(ticketKey()) || ""; } catch { return ""; } };
+  const ticketSet = (v) => { try { localStorage.setItem(ticketKey(), v); } catch { /* private mode */ } };
+  const keep = (name, v, bytes, data) => {
+    if (!granted) return { v, data };   // signed out meanwhile: nothing stays in the browser
+    packs[name] = { v, data }; idb.put(name, { v, bytes }); return packs[name];
+  };
+  async function cachedPack(name) {
+    if (packs[name]) return packs[name];
+    const rec = await idb.get(name);
+    if (!rec || !rec.v || !rec.bytes) return null;
+    try { return (packs[name] = { v: rec.v, data: await unzip(rec.bytes) }); } catch { return null; }
+  }
+  async function packFromWorker(name, cached) {
+    const headers = { authorization: "Bearer " + await current.getIdToken() };
+    const tk = ticketGet(); if (tk) headers["x-ah-ticket"] = tk;
+    const r = await fetch(`${DATA_URL}/data/${name}${cached ? "?v=" + encodeURIComponent(cached.v) : ""}`, { headers, cache: "no-store" });
+    if (r.status === 204 && cached) return cached;
+    if (r.status !== 200) throw new Error("data " + r.status);
+    const t2 = r.headers.get("x-ah-ticket"); if (t2) ticketSet(t2);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const data = await unzip(bytes);
+    return keep(name, data.v || r.headers.get("x-ah-version") || "", bytes, data);
+  }
+  async function packFromFirestore(name, cached) {
+    const [coll, doc] = PACK_DOC[name];
+    const head = await getJson(`${coll}/${doc}`);
+    if (!head || !head.n) return null;
+    if (cached && cached.v === head.v) return cached;
+    const snaps = await Promise.all([...Array(head.n).keys()].map((i) => F.getDoc(F.doc(F.db, coll, `${doc}_${i}`))));
+    if (snaps.some((x) => !x.exists() || x.data().v !== head.v)) return null;
+    const parts = snaps.map((x) => x.data().b.toUint8Array());
+    const bytes = new Uint8Array(parts.reduce((n, x) => n + x.length, 0));
+    parts.reduce((at, x) => (bytes.set(x, at), at + x.length), 0);
+    const data = await unzip(bytes);
+    return keep(name, data.v || head.v, bytes, data);
+  }
+  const loading = {};
+  function pack(name) {   // one request at a time per pack
+    if (!canUnzip) return Promise.resolve(null);
+    return loading[name] || (loading[name] = (async () => {
+      const cached = await cachedPack(name);
+      if (DATA_URL) {
+        try { return await packFromWorker(name, cached); } catch (e) { console.warn("data from the server:", e.message || e); }
+      }
+      try { return await packFromFirestore(name, cached); } catch (e) { console.warn("data pack from Firebase:", e.message || e); }
+      return null;
+    })().finally(() => { delete loading[name]; }));
+  }
+  function dropData() {   // signed out or no access: the data leaves this browser
+    for (const k of Object.keys(packs)) delete packs[k];
+    idb.clear();
+  }
+  const legacy = {
     meta: () => getJson("data/meta"),
     deals: async () => {
       const meta = await getJson("data/meta");
@@ -250,8 +334,6 @@ async function main() {
       const parts = await Promise.all([...Array(n).keys()].map((i) => getJson(`data/deals_${i}`)));
       return parts.flat().filter(Boolean);
     },
-    germany: () => getList("germany", "deals"),
-    auctions: () => getList("auctions", "lots"),
     market: async () => {
       const idx = await getJson("market/_index");
       if (!idx) return null;
@@ -259,6 +341,20 @@ async function main() {
       idx.comps = {}; idx.sold = {};
       idx.models.forEach((m, i) => { idx.comps[m.name] = (parts[i] || {}).comps || []; idx.sold[m.name] = (parts[i] || {}).sold || []; });
       return idx;
+    },
+  };
+  const source = {
+    // { v, meta, deals, germany: {stats, deals}, auctions: {stats, lots} }; v is null for the separate documents
+    feed: async () => {
+      const p = await pack("feed");
+      if (p) return p.data;
+      const [deals, meta, germany, auctions] = await Promise.all([legacy.deals(), legacy.meta(),
+        getList("germany", "deals").catch(() => null), getList("auctions", "lots").catch(() => null)]);
+      return { v: null, meta, deals, germany, auctions };
+    },
+    market: async () => {
+      const p = await pack("market");
+      return p ? p.data : legacy.market();
     },
   };
 
@@ -432,12 +528,12 @@ async function main() {
   // ---- access check after sign-in
   async function check() {
     note = "";
-    if (!current) { stopPayPoll(); checkAt(null); myUntil = myTrial = null; granted = false; screen = screen === "register" || screen === "reset" ? screen : "login"; window.ahStop?.(); render(); return; }
+    if (!current) { stopPayPoll(); checkAt(null); myUntil = myTrial = null; granted = false; screen = screen === "register" || screen === "reset" ? screen : "login"; window.ahStop?.(); dropData(); render(); return; }
     if (!current.emailVerified) { granted = false; screen = "verify"; render(); return; }
     screen = "checking"; render();
     await current.getIdToken(true);  // the token must carry email_verified for the database rules
     try {
-      await F.getDocs(F.collection(F.db, "users"));  // only the admin may list users
+      await F.getDocs(F.query(F.collection(F.db, "users"), F.limit(1)));  // only the admin may list users (1 document is enough)
       admin = true;
     } catch { admin = false; }
     const ref = F.doc(F.db, "users", current.uid);
@@ -452,24 +548,31 @@ async function main() {
     const u = snap.data() || {};
     // The current user agreement must be accepted before anything else (the admin is the owner).
     if (!admin && u.terms_version !== TERMS_VERSION) {
-      if (!accepted) { granted = false; window.ahStop?.(); form.terms = false; screen = "terms"; render(); return; }
+      if (!accepted) { granted = false; window.ahStop?.(); dropData(); form.terms = false; screen = "terms"; render(); return; }
       await saveTerms(ref);
     }
     const until = u.until && u.until.toDate ? u.until.toDate() : null;
-    let freeUntil = null;
-    try {
-      const acc = await F.getDoc(F.doc(F.db, "config", "access"));
-      const fu = acc.exists() ? acc.data().free_until : null;
-      freeUntil = fu && fu.toDate ? fu.toDate() : null;
-    } catch { freeUntil = null; }
     const now = new Date();
+    const paidOk = u.active === true && (!until || until > now);
+    // The free period and the trial mark are read only when they can matter: not while a payment runs (when it ends,
+    // the re-check reads them) and not for the admin — two document reads less for every visit of a paying user.
+    const extra = !admin && !paidOk;
+    let freeUntil = null;
+    if (extra) {
+      try {
+        const acc = await F.getDoc(F.doc(F.db, "config", "access"));
+        const fu = acc.exists() ? acc.data().free_until : null;
+        freeUntil = fu && fu.toDate ? fu.toDate() : null;
+      } catch { freeUntil = null; }
+    }
     const created = u.created_at && u.created_at.toDate ? u.created_at.toDate() : null;
     // an email whose account the admin deleted gets no new trial (trial_used, checked by the rules too)
     let trialUsed = false;
-    try { trialUsed = (await F.getDoc(F.doc(F.db, "trial_used", await emailKey(current.email)))).exists(); } catch { trialUsed = false; }
+    if (extra) {
+      try { trialUsed = (await F.getDoc(F.doc(F.db, "trial_used", await emailKey(current.email)))).exists(); } catch { trialUsed = false; }
+    }
     // a creation time far in the future (a forged record) gives no trial; a few minutes of clock skew is fine
     const trialEnd = !trialUsed && created && created.getTime() < now.getTime() + 3600e3 ? new Date(created.getTime() + TRIAL_DAYS * 864e5) : null;
-    const paidOk = u.active === true && (!until || until > now);
     const freeOk = !!freeUntil && freeUntil > now;
     const trialOk = !!trialEnd && trialEnd > now;
     const ok = admin || freeOk || paidOk || trialOk;
@@ -484,7 +587,7 @@ async function main() {
       if (paying()) startPayPoll(); else stopPayPoll();   // a renewal: the new end date shows up by itself
       return;
     }
-    granted = false; window.ahStop?.(); checkAt(null);
+    granted = false; window.ahStop?.(); dropData(); checkAt(null);
     form.until = until;
     if (paying()) { screen = "paying"; render(); startPayPoll(); return; }
     // paid (or admin-given) access that has ended — the Worker also unticks "active" then
@@ -655,7 +758,11 @@ async function main() {
     if (b.dataset.go) { screen = b.dataset.go; note = ""; render(); return; }
     const act = b.dataset.act;
     if (!act) return;
-    if (act === "logout") { granted = false; admin = false; $("admin").hidden = true; await A.signOut(A.auth); return; }
+    if (act === "logout") {
+      granted = false; admin = false; $("admin").hidden = true;
+      try { localStorage.removeItem(ticketKey()); } catch { /* private mode */ }
+      await A.signOut(A.auth); return;
+    }
     if (act === "admin") { renderAdmin(); return; }
     if (act === "save-user") { saveUser(b.closest("tr")); return; }
     if (act === "del-user") { deleteUser(b.closest("tr")); return; }

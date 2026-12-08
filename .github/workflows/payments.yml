@@ -9,6 +9,9 @@ name: Оплата — развернуть сервер платежей
 # NOWPAYMENTS_API_KEY, NOWPAYMENTS_IPN_SECRET, а также уже существующие FIREBASE_SERVICE_ACCOUNT и CORE_TOKEN.
 # Оплата картой (Stripe), по желанию: STRIPE_SECRET_KEY (только боевой sk_live_…) и STRIPE_WEBHOOK_SECRET (whsec_…
 # боевого вебхука <адрес сервера>/stripe). С ними на сайте появляется кнопка «Оплатить картой».
+# Он же создаёт в Cloudflare хранилище avtookhotnik-data (Workers KV): бот кладёт туда сжатую ленту, а сервер
+# раздаёт её сайту — наплыв посетителей не тратит лимиты Firebase. Токену CLOUDFLARE_API_TOKEN нужно право
+# Workers KV Storage: Edit (есть в шаблоне «Edit Cloudflare Workers»); без него сайт берёт ленту из Firebase.
 on:
   workflow_dispatch:
     inputs:
@@ -87,6 +90,26 @@ jobs:
         with:
           node-version: 22
 
+      - name: Хранилище ленты для сайта (Cloudflare KV)
+        working-directory: core/payments
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          ns=$(curl -fsS -H "$auth" "$api?per_page=100" | jq -r '.result[] | select(.title == "avtookhotnik-data") | .id' | head -1) || ns=""
+          if [ -z "$ns" ]; then
+            ns=$(curl -fsS -X POST -H "$auth" -H "content-type: application/json" --data '{"title":"avtookhotnik-data"}' "$api" | jq -r '.result.id // empty') || ns=""
+            [ -z "$ns" ] || echo "Создано хранилище avtookhotnik-data"
+          fi
+          if [ -z "$ns" ]; then
+            echo "::warning::Не удалось открыть или создать хранилище Cloudflare KV: у токена CLOUDFLARE_API_TOKEN, видимо, нет права Workers KV Storage: Edit. Сайт продолжит брать ленту из Firebase (бесплатного лимита Firebase хватает примерно на сотню-другую посетителей в день). Добавьте токену это право в Cloudflare → My Profile → API Tokens и запустите workflow снова."
+            exit 0
+          fi
+          printf '\n[[kv_namespaces]]\nbinding = "DATA"\nid = "%s"\n' "$ns" >> wrangler.toml
+          echo "Хранилище ленты подключено к серверу"
+
       - name: Развернуть сервер оплаты (Cloudflare Worker)
         working-directory: core/payments
         env:
@@ -134,6 +157,7 @@ jobs:
           for i in $(seq 1 12); do
             if out=$(curl -fsS "$PAY_URL/"); then
               echo "$out"
+              if echo "$out" | grep -q '"data":true'; then echo "DATA=true" >> "$GITHUB_ENV"; else echo "DATA=false" >> "$GITHUB_ENV"; fi
               # the new secrets reach the Worker within seconds; until then it may still say card:false
               if [ "$CARD_WANTED" = true ] && ! echo "$out" | grep -q '"card":true'; then sleep 10; continue; fi
               echo "$out" | grep -q '"card":true' && card=true
@@ -143,6 +167,7 @@ jobs:
             sleep 10
           done
           echo "CARD=$CARD_WANTED" >> "$GITHUB_ENV"
+          echo "DATA=false" >> "$GITHUB_ENV"
           echo "::warning::Сервер оплаты пока не отвечает или ещё не видит ключ Stripe (новый адрес workers.dev может включаться несколько минут)."
 
       - name: Включить оплату на сайте
@@ -152,7 +177,7 @@ jobs:
           cat > docs/pay-config.js <<EOF
           // Payments: the address of the payment Worker (avtookhotnik-core/payments). Written by the "Оплата" workflow
           // after it deploys the Worker; while url is empty the site shows no payment button.
-          window.PAYMENTS = { url: "$PAY_URL", price: $PRICE, card: $CARD };
+          window.PAYMENTS = { url: "$PAY_URL", price: $PRICE, card: $CARD, data: $DATA };
           EOF
           git add docs/pay-config.js
           if git diff --cached --quiet; then echo "Адрес и цена не изменились"; exit 0; fi
@@ -163,3 +188,9 @@ jobs:
           git push -q
           echo "Оплата включена: $PAY_URL"
           if [ "$CARD" = true ]; then echo "Оплата картой включена. Адрес вебхука для Stripe: $PAY_URL/stripe"; fi
+
+      - name: Лимиты Firebase при наплыве пользователей
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node core/payments/limits.mjs

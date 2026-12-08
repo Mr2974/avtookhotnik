@@ -1415,11 +1415,24 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
   };
   let source = window.FIREBASE_CONFIG ? null : publicSource;
 
+  // shownV: the version of the data on screen (a feed with the same version is not drawn again); lastLoad: when the
+  // data was last asked for (returning to the tab asks again only after 5 minutes)
+  let shownV = null, lastLoad = 0;
   async function load() {
     if (!source) return;
+    lastLoad = Date.now();
     try {
-      const [deals, meta, de, au] = await Promise.all([source.deals(), source.meta(),
-        source.germany ? source.germany().catch(() => null) : null, source.auctions ? source.auctions().catch(() => null) : null]);
+      let deals, meta, de, au;
+      if (source.feed) {   // Firebase mode: everything in one pack (auth.js)
+        const f = await source.feed();
+        if (!source) return;
+        if (f.v && f.v === shownV && state.loaded) return;
+        shownV = f.v || null;
+        deals = f.deals; meta = f.meta; de = f.germany || null; au = f.auctions || null;
+      } else {
+        [deals, meta, de, au] = await Promise.all([source.deals(), source.meta(),
+          source.germany ? source.germany().catch(() => null) : null, source.auctions ? source.auctions().catch(() => null) : null]);
+      }
       state.meta.cz = meta;
       state.data.cz = (deals || []).map((d) => ({ ...d, _id: d.id, section: "cz" }));
       state.meta.de = de ? de.stats || null : null;
@@ -1718,7 +1731,7 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
     $("app-main").hidden = true;
     window.ahStart = (src) => { source = src; $("app-main").hidden = false; load(); };
     window.ahStop = () => {
-      source = null; market = null; state.loaded = false;
+      source = null; market = null; state.loaded = false; shownV = null;
       state.data = { cz: [], de: [], au: [] }; state.meta = { cz: null, de: null, au: null };
       $("app-main").hidden = true; render();
     };
@@ -1727,9 +1740,11 @@ dialog.dlg::backdrop { background: rgba(8, 10, 18, .62); backdrop-filter: blur(3
   applyStatic();
   render();
   load();
-  setInterval(load, 10 * 60 * 1000);
+  // New finds are looked for every 10 minutes while the tab is in view, and on returning to the tab after 5 minutes;
+  // a hidden tab asks nothing. When the data has not changed, nothing is downloaded (see auth.js).
+  setInterval(() => { if (!document.hidden) load(); }, 10 * 60 * 1000);
   setInterval(renderRun, 60 * 1000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastLoad > 5 * 60 * 1000) load(); });
 })();
 </script>
 <script type="module" src="auth.js"></script>
