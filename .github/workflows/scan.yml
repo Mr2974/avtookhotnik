@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       report:
-        description: "Прислать отчёт в Telegram, даже если новых машин нет"
+        description: "Прислать в Telegram сообщение, что бот работает (итоги дня всё равно придут вечером)"
         type: boolean
         default: true
       telegram_test:
@@ -133,6 +133,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_INVITE: ${{ vars.TELEGRAM_INVITE }}
+          # Telegram gets one short summary a day (no prices or links); after this hour, Prague time. Default 18.
+          TELEGRAM_DIGEST_HOUR: ${{ vars.TELEGRAM_DIGEST_HOUR }}
           NOTIFY_ALWAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.report }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: python3 core/update_site.py
